@@ -1,14 +1,14 @@
-# Your take-home: Grounded or not
+# Grounded or not
 
 About 60 min
 
-A lot of this job is telling a good model answer from a confident wrong one. This is a small version of that.
+> A lot of this job is telling a good model answer from a confident wrong one. This is a small version of that.
 
 A support team's AI assistant answers customers from a policy document. Sometimes it adds things the policy never says.
 
 Build a small checker: give it a reference document and an AI answer, and it says which parts of the answer the document supports and which it doesn't.
 
-## The core — all we need
+## The core (all we need)
 
 - A function or CLI that takes a reference text and an answer, and returns a verdict for each claim
 - Three example cases you wrote yourself: one supported, one not, one in between
