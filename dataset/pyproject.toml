@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Reference dataset preparation for ClaimLens"
 readme = "README.md"
 authors = [
-    { name = "Kayvan Shah", email = "59110083+KayvanShah1@users.noreply.github.com" }
+    { name = "Kayvan Shah", email = "59110083+KayvanShah1@users.noreply.github.com" },
 ]
 requires-python = ">=3.14"
 dependencies = [
@@ -12,8 +12,6 @@ dependencies = [
     "firecrawl-py>=4,<5",
     "markdownify",
     "playwright",
-    "pydantic",
-    "pydantic-settings",
 ]
 
 [project.scripts]

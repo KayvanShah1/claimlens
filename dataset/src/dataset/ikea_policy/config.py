@@ -1,22 +1,20 @@
 """Dataset settings and workspace paths."""
+
 from pathlib import Path
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-def find_project_root() -> Path:
+def find_project_root(markers: tuple[str, ...] = (".git", ".env")) -> Path:
     """Find the workspace root without relying on fixed parent indexes."""
     current = Path(__file__).resolve().parent
 
     for parent in [current, *current.parents]:
-        if (parent / ".git").exists() or (
-            (parent / "pyproject.toml").is_file()
-            and (parent / "dataset" / "pyproject.toml").is_file()
-        ):
+        if any((parent / marker).exists() for marker in markers):
             return parent
 
-    raise RuntimeError("ClaimLens workspace root not found")
+    return current.parent
 
 
 PROJECT_ROOT = find_project_root()
@@ -24,7 +22,7 @@ PROJECT_ROOT = find_project_root()
 
 class DatasetConfig(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=(PROJECT_ROOT / ".env", PROJECT_ROOT / "dataset" / ".env"),
+        env_file=(PROJECT_ROOT / ".env"),
         env_file_encoding="utf-8",
         env_nested_delimiter="__",
         extra="ignore",
@@ -41,7 +39,12 @@ class DatasetConfig(BaseSettings):
     firecrawl_api_key: SecretStr | None = None
     base_url: str = "https://www.ikea.com/us/en/customer-service/"
     map_queries: tuple[str | None, ...] = (
-        None, "faq", "knowledge/articles", "returns-claims", "services", "terms-conditions",
+        None,
+        "faq",
+        "knowledge/articles",
+        "returns-claims",
+        "services",
+        "terms-conditions",
     )
     map_limit: int = 300
 
