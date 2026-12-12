@@ -12,7 +12,7 @@ def build_index(config: IndexSettings):
     operation = OperationLogContext("reference_indexing")
     logger.info("Building reference index", extra=operation.started_extra())
     try:
-        chunks = load_chunks(config, model_tokenizer())
+        chunks = load_chunks(config, model_tokenizer(config))
         table = write_index(config, chunks, embedding_model(config))
     except Exception:
         logger.exception("Reference indexing failed", extra=operation.completed_extra())

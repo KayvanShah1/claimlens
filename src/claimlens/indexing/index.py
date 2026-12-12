@@ -13,7 +13,11 @@ TABLE_NAME = "policy_chunks"
 
 
 def embedding_model(config: IndexSettings) -> TextEmbedding:
-    return TextEmbedding(model_name=EMBEDDING_MODEL, threads=config.embedding_threads)
+    return TextEmbedding(
+        model_name=EMBEDDING_MODEL,
+        cache_dir=str(config.models_dir / "fastembed"),
+        threads=config.embedding_threads,
+    )
 
 
 def write_index(config: IndexSettings, chunks: list[ChunkRecord], model: TextEmbedding):

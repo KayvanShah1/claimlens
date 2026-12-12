@@ -61,3 +61,14 @@ def test_hybrid_retrieval_stays_in_reference(tmp_path):
     assert results
     assert all(row["canonical_document_id"] == "001" for row in results)
     assert all(row["document_id"] == "003" and row["source_url"] == "https://example.com/003" for row in results)
+
+
+def test_model_paths_use_shared_settings(tmp_path):
+    config = IndexSettings(project_root=tmp_path, _env_file=None)
+    assert config.models_dir == tmp_path / "data" / "models"
+    assert config.models_dir.is_dir()
+
+    custom = tmp_path / "model_cache"
+    config = IndexSettings(project_root=tmp_path, models_dir=custom, _env_file=None)
+    assert config.models_dir == custom
+    assert custom.is_dir()

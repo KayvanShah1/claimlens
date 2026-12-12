@@ -2,6 +2,7 @@ import hashlib
 from collections.abc import Callable
 
 from cl_utils import get_logger
+from huggingface_hub import hf_hub_download
 from llama_index.core import Document
 from llama_index.core.node_parser import MarkdownNodeParser, SentenceSplitter
 from pydantic import TypeAdapter
@@ -22,9 +23,14 @@ def read_manifest(config: IndexSettings) -> list[ReferenceDocument]:
     return rows
 
 
-def model_tokenizer() -> Callable:
+def model_tokenizer(config: IndexSettings) -> Callable:
     """Use the BGE tokenizer rather than a different model's token budget."""
-    tokenizer = Tokenizer.from_pretrained(EMBEDDING_MODEL)
+    tokenizer_path = hf_hub_download(
+        repo_id=EMBEDDING_MODEL,
+        filename="tokenizer.json",
+        cache_dir=config.models_dir / "huggingface",
+    )
+    tokenizer = Tokenizer.from_file(tokenizer_path)
     tokenizer.no_truncation()
     return lambda text: tokenizer.encode(text, add_special_tokens=False).ids
 

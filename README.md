@@ -38,7 +38,7 @@ Set `FIRECRAWL_API_KEY` in the root `.env` when discovering new seed URLs. An ex
 uv run claimlens-index
 ```
 
-The first run downloads the local BGE embedding model and tokenizer. See [indexing and retrieval](docs/indexing.md) for configuration and architecture.
+The first run downloads the BGE embedding model and tokenizer into `data/models/`. See [indexing and retrieval](docs/indexing.md) for configuration and architecture.
 
 ## Project structure
 
