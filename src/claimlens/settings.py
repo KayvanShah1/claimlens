@@ -1,9 +1,8 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
-
 from cl_utils.settings import CommonSettings
+from pydantic import BaseModel, Field, model_validator
 
 
 class ChunkingConfig(BaseModel):

@@ -8,8 +8,8 @@ from cl_utils.logger import get_logger
 from markdownify import MarkdownConverter
 from pydantic import TypeAdapter
 
-from .boilerplate import policy_body
 from ..config import DatasetConfig, HTMLConfig
+from .boilerplate import policy_body
 from .crawler import read_sources
 from .models import DocumentRecord
 

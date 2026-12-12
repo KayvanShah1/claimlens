@@ -2,10 +2,10 @@ import asyncio
 import json
 
 import pytest
-from dataset.ikea_policy.config import DatasetConfig
 from dataset.ikea_policy.acquisition.converter import convert_documents, convert_html
 from dataset.ikea_policy.acquisition.crawler import crawl, merge_sources, read_sources, save_sources
 from dataset.ikea_policy.acquisition.models import DiscoveredLink, SourceRecord
+from dataset.ikea_policy.config import DatasetConfig
 
 
 def test_source_deduplication(tmp_path):

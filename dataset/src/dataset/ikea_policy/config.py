@@ -52,7 +52,13 @@ class DatasetConfig(ReferenceSettings):
     def model_post_init(self, __context, /) -> None:
         """Ensure dataset directories exist on startup."""
         super().model_post_init(__context)
-        for path in (self.dataset_dir, self.sources_path.parent, self.documents_path.parent, self.raw_dir, self.markdown_dir):
+        for path in (
+            self.dataset_dir,
+            self.sources_path.parent,
+            self.documents_path.parent,
+            self.raw_dir,
+            self.markdown_dir,
+        ):
             path.mkdir(parents=True, exist_ok=True)
 
 
