@@ -20,12 +20,17 @@ flowchart TD
 
 ## Run
 
-```bash
+From the project root in PowerShell:
+
+```powershell
 uv sync --all-packages
+$env:NLTK_DATA = Join-Path $PWD 'data/models/nltk'
 uv run claimlens-index
 ```
 
-Requires a complete dataset manifest. The first run downloads the pretrained model and tokenizer (and may fetch LlamaIndex tokenizer resources). Re-running replaces the local table; no incremental indexing or ANN index is needed for this corpus.
+In Bash, use `export NLTK_DATA="$PWD/data/models/nltk"`. A VS Code workspace can set `NLTK_DATA` to `${workspaceFolder}/data/models/nltk` under `terminal.integrated.env.windows`. Open a new terminal after changing the setting. LlamaIndex downloads its NLTK data there as needed, outside the virtual environment.
+
+The pipeline requires a complete dataset manifest. The first run downloads the pretrained model and tokenizer. Re-running replaces the local table; no incremental indexing or ANN index is needed for this corpus.
 
 ## Model cache
 
@@ -35,9 +40,10 @@ The shared `CommonSettings.models_dir` defaults to `data/models/`. FastEmbed rec
 data/models/
   fastembed/      # ONNX embedding model and associated files
   huggingface/    # BGE tokenizer cache
+  nltk/           # sentence tokenizer data and stopwords
 ```
 
-Set `MODELS_DIR` in the root `.env` to override the shared model directory. The default location is git-ignored. Models are downloaded on demand rather than during settings initialization. Existing external caches are not moved or deleted.
+Set `MODELS_DIR` in the root `.env` to move the FastEmbed and Hugging Face caches, and `NLTK_DATA` to move the NLTK cache. Models are downloaded on demand. The default locations are git-ignored.
 
 ## Chunking
 

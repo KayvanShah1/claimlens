@@ -34,11 +34,13 @@ Set `FIRECRAWL_API_KEY` in the root `.env` when discovering new seed URLs. An ex
 
 ## Reference indexing
 
+Set `NLTK_DATA` as described in [indexing and retrieval](docs/indexing.md#run), then run:
+
 ```bash
 uv run claimlens-index
 ```
 
-The first run downloads the BGE embedding model and tokenizer into `data/models/`. See [indexing and retrieval](docs/indexing.md) for configuration and architecture.
+The first run downloads the BGE embedding model and tokenizer into `data/models/`.
 
 ## Project structure
 

@@ -1,14 +1,7 @@
-from typing import TYPE_CHECKING
-
 from lancedb.pydantic import LanceModel, Vector
 from pydantic import BaseModel
 
 from claimlens.settings import EMBEDDING_DIMENSIONS
-
-if TYPE_CHECKING:
-    EmbeddingVector = list[float]
-else:
-    EmbeddingVector = Vector(EMBEDDING_DIMENSIONS)
 
 
 class ReferenceDocument(BaseModel):
@@ -34,4 +27,4 @@ class ChunkRecord(LanceModel):
 
 
 class IndexedChunk(ChunkRecord):
-    vector: EmbeddingVector
+    vector: Vector(EMBEDDING_DIMENSIONS)  # pyright: ignore[reportInvalidTypeForm]
