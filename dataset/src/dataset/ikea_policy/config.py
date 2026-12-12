@@ -1,5 +1,3 @@
-"""Dataset settings and workspace paths."""
-
 from pathlib import Path
 
 from pydantic import Field, SecretStr
@@ -77,8 +75,8 @@ class DatasetConfig(BaseSettings):
 
 
 if __name__ == "__main__":
-    from pprint import pprint
+    from rich.pretty import pretty_repr
 
     settings = DatasetConfig()
     print(f"Project Root Detected: {settings.project_root}")
-    pprint(settings.model_dump())
+    print(pretty_repr(settings.model_dump()))
