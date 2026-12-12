@@ -41,6 +41,10 @@ class BaseProjectSettings(BaseSettings):
         for key, value in dump.items():
             if isinstance(value, Path) and value.is_absolute():
                 dump[key] = self.project_relative_path(value)
+            elif isinstance(getattr(self, key), Path):
+                path = getattr(self, key)
+                if path.is_absolute():
+                    dump[key] = self.project_relative_path(path)
 
         return dump
 
