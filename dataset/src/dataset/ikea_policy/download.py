@@ -25,7 +25,7 @@ def download_page(page: Page, source: dict, config: DatasetConfig) -> None:
     main = page.locator("main, [role=main]").first
     main.wait_for(timeout=config.timeout_ms)
     # Expand visible FAQ controls, not unrelated navigation buttons.
-    for button in main.locator("button[aria-expanded='false'][aria-controls]").all():
+    for button in main.locator("button[aria-expanded][aria-controls]").all():
         if button.is_visible() and button.get_attribute("aria-expanded") == "false":
             button.click(timeout=5_000)
 
