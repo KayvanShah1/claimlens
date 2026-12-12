@@ -1,10 +1,13 @@
 import unittest
+import asyncio
+import json
+from unittest.mock import patch
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from dataset.ikea_policy.config import DatasetConfig
-from dataset.ikea_policy.converter import convert_html
-from dataset.ikea_policy.crawler import merge_sources, normalize_url
+from dataset.ikea_policy.converter import convert_documents, convert_html
+from dataset.ikea_policy.crawler import crawl, merge_sources, normalize_url, save_sources
 
 
 class DatasetTests(unittest.TestCase):
@@ -40,6 +43,49 @@ class DatasetTests(unittest.TestCase):
             self.assertIn(value, text)
         for value in ("Navigation", "junk()"):
             self.assertNotIn(value, text)
+
+    def test_bfs_and_cycles(self):
+        with TemporaryDirectory() as directory:
+            config = DatasetConfig(project_root=Path(directory), _env_file=None, max_depth=2)
+            base = config.base_url
+            save_sources(config, [{"document_id": "IKEA-US-001", "url": base}])
+            graph = {
+                base: ["faq/", "faq/?tracking=1"],
+                base + "faq/": [base, base + "support/"],
+                base + "support/": [base],
+            }
+            frontiers = []
+
+            async def fake_download(config, sources):
+                frontiers.append([row["url"] for row in sources])
+                for row in sources:
+                    doc_id = row["document_id"]
+                    links = "".join(f'<a href="{url}">Link</a>' for url in graph[row["url"]])
+                    (config.raw_dir / f"{doc_id}.html").write_text(f"<main>{links}</main>", encoding="utf-8")
+                    (config.raw_dir / f"{doc_id}.json").write_text("{}", encoding="utf-8")
+
+            with patch("dataset.ikea_policy.download.download_sources", fake_download):
+                rows = asyncio.run(crawl(config))
+            self.assertEqual(frontiers, [[base], [base + "faq/"], [base + "support/"]])
+            self.assertEqual(len(rows), 3)
+            self.assertEqual(rows[-1]["depth"], 2)
+
+    def test_exact_content_deduplication(self):
+        with TemporaryDirectory() as directory:
+            config = DatasetConfig(project_root=Path(directory), _env_file=None)
+            for doc_id, text in [
+                ("IKEA-US-001", "Within 30 days."),
+                ("IKEA-US-002", "Within 30 days."),
+                ("IKEA-US-003", "Within 60 days."),
+            ]:
+                (config.raw_dir / f"{doc_id}.html").write_text(
+                    f"<main><h1>Returns</h1><p>{text}</p></main>", encoding="utf-8"
+                )
+            records = convert_documents(config)
+            self.assertEqual(len(list(config.markdown_dir.glob("*.md"))), 2)
+            self.assertEqual(records[1]["canonical_document_id"], "IKEA-US-001")
+            self.assertEqual(records[2]["canonical_document_id"], "IKEA-US-003")
+            self.assertEqual(json.loads(config.documents_path.read_text()), records)
 
 
 if __name__ == "__main__":

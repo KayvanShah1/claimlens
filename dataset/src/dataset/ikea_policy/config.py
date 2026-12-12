@@ -35,6 +35,8 @@ class DatasetConfig(BaseSettings):
     raw_dir: Path = Field(default_factory=lambda data: data["data_dir"] / "raw")
     markdown_dir: Path = Field(default_factory=lambda data: data["data_dir"] / "markdown")
 
+    documents_path: Path = Field(default_factory=lambda data: data["data_dir"] / "documents.json")
+
     # Firecrawl discovery
     firecrawl_api_key: SecretStr | None = None
     base_url: str = "https://www.ikea.com/us/en/customer-service/"
@@ -47,9 +49,12 @@ class DatasetConfig(BaseSettings):
         "terms-conditions",
     )
     map_limit: int = 300
+    max_depth: int = Field(default=3, ge=0)
+    max_sources: int = Field(default=300, ge=1)
 
     # Playwright acquisition
-    request_delay: float = 1.5
+    max_concurrency: int = Field(default=5, ge=1)
+    request_delay: float = Field(default=1.5, ge=1)
     timeout_ms: int = 60_000
 
     def model_post_init(self, __context, /) -> None:

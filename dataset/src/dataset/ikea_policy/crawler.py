@@ -1,8 +1,10 @@
-"""Discover URLs and build the source manifest with Firecrawl Map."""
-import argparse
+"""Discover and deduplicate IKEA customer-service URLs."""
+import asyncio
 import json
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urljoin, urlsplit, urlunsplit
+from pathlib import PurePosixPath
 
+from bs4 import BeautifulSoup
 from firecrawl import Firecrawl
 
 from .config import DatasetConfig
@@ -15,12 +17,16 @@ def normalize_url(url: str, base_url: str) -> str | None:
         return None
     if path != root and not path.startswith(root + "/"):
         return None
-    if not path.endswith(".html"):
+    suffix = PurePosixPath(path).suffix
+    if suffix and suffix != ".html":
+        return None
+    if not suffix:
         path += "/"
     return urlunsplit((parts.scheme, parts.netloc, path, "", ""))
 
 
 def merge_sources(rows: list[dict], links: list[dict], base_url: str) -> list[dict]:
+    """Preserve existing IDs; assign IDs only to previously unseen URLs."""
     sources = {normalize_url(row["url"], base_url): row for row in rows}
     number = max((int(row["document_id"].split("-")[-1]) for row in rows), default=0)
     for link in links:
@@ -28,19 +34,16 @@ def merge_sources(rows: list[dict], links: list[dict], base_url: str) -> list[di
         if url is None or url in sources:
             continue
         number += 1
-        sources[url] = {
-            **link,
-            "document_id": f"IKEA-US-{number:03d}",
-            "url": url,
-        }
+        sources[url] = {**link, "document_id": f"IKEA-US-{number:03d}", "url": url}
     return list(sources.values())
 
 
 def discover(config: DatasetConfig) -> list[dict]:
+    """Seed the traversal using Firecrawl Map."""
     if config.firecrawl_api_key is None:
         raise ValueError("Set FIRECRAWL_API_KEY in .env")
     client = Firecrawl(api_key=config.firecrawl_api_key.get_secret_value())
-    links = []
+    links = [{"url": config.base_url, "source": "seed"}]
     for query in config.map_queries:
         result = client.map(
             config.base_url, search=query, limit=config.map_limit,
@@ -48,18 +51,87 @@ def discover(config: DatasetConfig) -> list[dict]:
         )
         links.extend({
             **link.model_dump(mode="json"),
+            "source": "firecrawl",
             "discovery_query": query,
         } for link in result.links)
     return links
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
-    config = DatasetConfig()
-    rows = json.loads(config.sources_path.read_text(encoding="utf-8")) if config.sources_path.exists() else []
-    rows = merge_sources(rows, discover(config), config.base_url)
+def extract_links(html: bytes, parent_url: str, base_url: str) -> list[dict]:
+    """Follow links in main content, including related support articles."""
+    soup = BeautifulSoup(html, "html.parser")
+    main = soup.select_one("main, [role=main]")
+    if main is None:
+        return []
+    links = []
+    for anchor in main.select("a[href]"):
+        url = normalize_url(urljoin(parent_url, anchor["href"]), base_url)
+        if url is not None:
+            links.append({"url": url, "title": anchor.get_text(" ", strip=True),
+                          "source": "nested_link", "parent_url": parent_url})
+    return links
+
+
+def read_sources(config: DatasetConfig) -> list[dict]:
+    if not config.sources_path.exists():
+        return []
+    return json.loads(config.sources_path.read_text(encoding="utf-8"))
+
+
+def save_sources(config: DatasetConfig, rows: list[dict]) -> None:
     config.sources_path.write_text(json.dumps(rows, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+async def crawl(config: DatasetConfig, *, refresh_map: bool = False) -> list[dict]:
+    """Expand a seed manifest breadth-first, using local HTML wherever possible.
+
+    The original manifest and mapped URLs form depth zero. Each subsequent
+    frontier is collected from the preceding frontier's main-content links.
+    """
+    from .download import download_sources
+
+    rows = read_sources(config)
+    if not rows or refresh_map:
+        seeds = discover(config)
+        merged = merge_sources(rows, seeds, config.base_url)
+        rows = merged[:max(config.max_sources, len(rows))]
+    else:
+        rows = merge_sources(rows, [], config.base_url)
+
+    frontier = rows.copy()
+    visited = {normalize_url(row["url"], config.base_url) for row in rows}
+    for depth in range(config.max_depth + 1):
+        if not frontier:
+            break
+        save_sources(config, rows)
+        print(f"Depth {depth}: {len(frontier)} sources")
+        await download_sources(config, frontier)
+        if depth == config.max_depth or len(rows) >= config.max_sources:
+            break
+
+        links = []
+        for row in frontier:
+            doc_id = row["document_id"]
+            html = (config.raw_dir / f"{doc_id}.html").read_bytes()
+            meta = json.loads((config.raw_dir / f"{doc_id}.json").read_text(encoding="utf-8"))
+            parent_url = meta.get("final_url") or row["url"]
+            for link in extract_links(html, parent_url, config.base_url):
+                if link["url"] in visited:
+                    continue
+                visited.add(link["url"])
+                links.append({**link, "parent_document_id": doc_id, "depth": depth + 1})
+
+        merged = merge_sources(rows, links, config.base_url)[:config.max_sources]
+        frontier = merged[len(rows):]
+        rows = merged
+
+    save_sources(config, rows)
+    return rows
+
+
+def main() -> None:
+    config = DatasetConfig()
+    rows = asyncio.run(crawl(config))
     print(f"{len(rows)} sources: {config.sources_path}")
 
 
