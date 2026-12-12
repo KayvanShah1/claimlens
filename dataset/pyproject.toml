@@ -12,6 +12,8 @@ dependencies = [
     "firecrawl-py>=4,<5",
     "markdownify",
     "playwright",
+    "pydantic",
+    "pydantic-settings",
 ]
 
 [project.scripts]

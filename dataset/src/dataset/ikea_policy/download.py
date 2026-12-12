@@ -3,24 +3,24 @@
 import argparse
 import asyncio
 import hashlib
-import json
 from datetime import UTC, datetime
 
 from playwright.async_api import Browser, async_playwright
 
 from .config import DatasetConfig
 from .crawler import normalize_url, read_sources
+from .models import DownloadMetadata, SourceRecord
 
 
-def is_downloaded(source: dict, config: DatasetConfig) -> bool:
-    doc_id = source["document_id"]
+def is_downloaded(source: SourceRecord, config: DatasetConfig) -> bool:
+    doc_id = source.document_id
     return (config.raw_dir / f"{doc_id}.html").is_file() and (config.raw_dir / f"{doc_id}.json").is_file()
 
 
-async def download_page(browser: Browser, source: dict, config: DatasetConfig) -> None:
-    url = normalize_url(source["url"], config.base_url)
+async def download_page(browser: Browser, source: SourceRecord, config: DatasetConfig) -> None:
+    url = normalize_url(source.url, config.base_url)
     if url is None:
-        raise ValueError(f"Out-of-scope URL: {source['url']}")
+        raise ValueError(f"Out-of-scope URL: {source.url}")
     page = await browser.new_page()
     try:
         response = await page.goto(url, wait_until="domcontentloaded", timeout=config.timeout_ms)
@@ -37,23 +37,25 @@ async def download_page(browser: Browser, source: dict, config: DatasetConfig) -
                 await button.click(timeout=5_000)
 
         data = (await page.content()).encode("utf-8")
-        doc_id = source["document_id"]
+        doc_id = source.document_id
         (config.raw_dir / f"{doc_id}.html").write_bytes(data)
-        record = {
-            **source,
-            "final_url": page.url,
-            "http_status": response.status,
-            "retrieved_at": datetime.now(UTC).isoformat(),
-            "rendered": True,
-            "sha256": hashlib.sha256(data).hexdigest(),
-        }
-        (config.raw_dir / f"{doc_id}.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
+        record = DownloadMetadata(
+            **source.model_dump(exclude_unset=True),
+            final_url=page.url,
+            http_status=response.status,
+            retrieved_at=datetime.now(UTC),
+            rendered=True,
+            sha256=hashlib.sha256(data).hexdigest(),
+        )
+        (config.raw_dir / f"{doc_id}.json").write_text(
+            record.model_dump_json(indent=2, exclude_unset=True), encoding="utf-8"
+        )
         print(f"Downloaded {doc_id}")
     finally:
         await page.close()
 
 
-async def download_sources(config: DatasetConfig, sources: list[dict], *, force: bool = False) -> None:
+async def download_sources(config: DatasetConfig, sources: list[SourceRecord], *, force: bool = False) -> None:
     """Render bounded batches of pages; reuse existing HTML/metadata pairs."""
     pending = [source for source in sources if force or not is_downloaded(source, config)]
     if not pending:
@@ -85,7 +87,7 @@ def main() -> None:
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
     config = DatasetConfig()
-    sources = [s for s in read_sources(config) if not args.id or s["document_id"] == args.id][: args.limit]
+    sources = [s for s in read_sources(config) if not args.id or s.document_id == args.id][: args.limit]
     asyncio.run(download_sources(config, sources, force=args.force))
 
 

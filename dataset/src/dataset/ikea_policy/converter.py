@@ -1,16 +1,17 @@
 """Convert HTML into Markdown and deduplicate identical cleaned documents."""
 import argparse
 import hashlib
-import json
 import re
 from pathlib import Path
 from zipfile import ZipFile
 
 from markdownify import markdownify
+from pydantic import TypeAdapter
 
 from .boilerplate import policy_body
 from .config import DatasetConfig
 from .crawler import read_sources
+from .models import DocumentRecord
 
 
 def convert_html(html: bytes | str) -> str:
@@ -29,11 +30,11 @@ def html_entries(archive: Path | None, raw_dir: Path):
             yield path.stem, path.read_bytes()
 
 
-def convert_documents(config: DatasetConfig, archive: Path | None = None) -> list[dict]:
+def convert_documents(config: DatasetConfig, archive: Path | None = None) -> list[DocumentRecord]:
     """Keep one Markdown file per exact content hash, with all source aliases."""
-    sources = {row["document_id"]: row for row in read_sources(config)}
-    canonical = {}
-    documents = []
+    sources = {row.document_id: row for row in read_sources(config)}
+    canonical: dict[str, str] = {}
+    documents: list[DocumentRecord] = []
 
     for doc_id, html in html_entries(archive, config.raw_dir):
         text = convert_html(html)
@@ -48,17 +49,22 @@ def convert_documents(config: DatasetConfig, archive: Path | None = None) -> lis
         else:
             output.unlink(missing_ok=True)
 
-        documents.append({
-            **sources.get(doc_id, {}),
-            "document_id": doc_id,
-            "canonical_document_id": canonical_id,
-            "sha256": digest,
-            "file": f"markdown/{canonical_id}.md",
-        })
+        source = sources.get(doc_id)
+        documents.append(
+            DocumentRecord(
+                **(source.model_dump(exclude={"document_id"}, exclude_unset=True) if source else {}),
+                document_id=doc_id,
+                canonical_document_id=canonical_id,
+                sha256=digest,
+                file=f"markdown/{canonical_id}.md",
+            )
+        )
 
     if not documents:
         raise ValueError("No HTML documents found")
-    config.documents_path.write_text(json.dumps(documents, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    config.documents_path.write_bytes(
+        TypeAdapter(list[DocumentRecord]).dump_json(documents, indent=2, exclude_unset=True) + b"\n"
+    )
     print(f"{len(documents)} sources, {len(canonical)} unique Markdown documents")
     return documents
 

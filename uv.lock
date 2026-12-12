@@ -411,6 +411,8 @@ dependencies = [
     { name = "firecrawl-py" },
     { name = "markdownify" },
     { name = "playwright" },
+    { name = "pydantic" },
+    { name = "pydantic-settings" },
 ]
 
 [package.metadata]
@@ -419,6 +421,8 @@ requires-dist = [
     { name = "firecrawl-py", specifier = ">=4,<5" },
     { name = "markdownify" },
     { name = "playwright" },
+    { name = "pydantic" },
+    { name = "pydantic-settings" },
 ]
 
 [[package]]

@@ -7,8 +7,12 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
 from firecrawl import Firecrawl
+from pydantic import TypeAdapter
 
 from .config import DatasetConfig
+from .models import DiscoveredLink, SourceRecord
+
+SOURCE_MANIFEST = TypeAdapter(list[SourceRecord])
 
 
 def normalize_url(url: str, base_url: str) -> str | None:
@@ -26,25 +30,29 @@ def normalize_url(url: str, base_url: str) -> str | None:
     return urlunsplit((parts.scheme, parts.netloc, path, "", ""))
 
 
-def merge_sources(rows: list[dict], links: list[dict], base_url: str) -> list[dict]:
+def merge_sources(rows: list[SourceRecord], links: list[DiscoveredLink], base_url: str) -> list[SourceRecord]:
     """Preserve existing IDs; assign IDs only to previously unseen URLs."""
-    sources = {normalize_url(row["url"], base_url): row for row in rows}
-    number = max((int(row["document_id"].split("-")[-1]) for row in rows), default=0)
+    sources = {normalize_url(row.url, base_url): row for row in rows}
+    number = max((int(row.document_id.split("-")[-1]) for row in rows), default=0)
     for link in links:
-        url = normalize_url(link["url"], base_url)
+        url = normalize_url(link.url, base_url)
         if url is None or url in sources:
             continue
         number += 1
-        sources[url] = {**link, "document_id": f"IKEA-US-{number:03d}", "url": url}
+        sources[url] = SourceRecord(
+            document_id=f"IKEA-US-{number:03d}",
+            url=url,
+            **link.model_dump(exclude={"url", "document_id"}, exclude_unset=True),
+        )
     return list(sources.values())
 
 
-def discover(config: DatasetConfig) -> list[dict]:
+def discover(config: DatasetConfig) -> list[DiscoveredLink]:
     """Seed the traversal using Firecrawl Map."""
     if config.firecrawl_api_key is None:
         raise ValueError("Set FIRECRAWL_API_KEY in .env")
     client = Firecrawl(api_key=config.firecrawl_api_key.get_secret_value())
-    links = [{"url": config.base_url, "source": "seed"}]
+    links = [DiscoveredLink(url=config.base_url, source="seed")]
     for query in config.map_queries:
         result = client.map(
             config.base_url,
@@ -55,17 +63,17 @@ def discover(config: DatasetConfig) -> list[dict]:
             ignore_query_parameters=True,
         )
         links.extend(
-            {
+            DiscoveredLink(
                 **link.model_dump(mode="json"),
-                "source": "firecrawl",
-                "discovery_query": query,
-            }
+                source="firecrawl",
+                discovery_query=query,
+            )
             for link in result.links
         )
     return links
 
 
-def extract_links(html: bytes, parent_url: str, base_url: str) -> list[dict]:
+def extract_links(html: bytes, parent_url: str, base_url: str) -> list[DiscoveredLink]:
     """Follow links in main content, including related support articles."""
     soup = BeautifulSoup(html, "html.parser")
     main = soup.select_one("main, [role=main]")
@@ -76,27 +84,27 @@ def extract_links(html: bytes, parent_url: str, base_url: str) -> list[dict]:
         url = normalize_url(urljoin(parent_url, anchor["href"]), base_url)
         if url is not None:
             links.append(
-                {
-                    "url": url,
-                    "title": anchor.get_text(" ", strip=True),
-                    "source": "nested_link",
-                    "parent_url": parent_url,
-                }
+                DiscoveredLink(
+                    url=url,
+                    title=anchor.get_text(" ", strip=True),
+                    source="nested_link",
+                    parent_url=parent_url,
+                )
             )
     return links
 
 
-def read_sources(config: DatasetConfig) -> list[dict]:
+def read_sources(config: DatasetConfig) -> list[SourceRecord]:
     if not config.sources_path.exists():
         return []
-    return json.loads(config.sources_path.read_text(encoding="utf-8"))
+    return SOURCE_MANIFEST.validate_json(config.sources_path.read_bytes())
 
 
-def save_sources(config: DatasetConfig, rows: list[dict]) -> None:
-    config.sources_path.write_text(json.dumps(rows, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+def save_sources(config: DatasetConfig, rows: list[SourceRecord]) -> None:
+    config.sources_path.write_bytes(SOURCE_MANIFEST.dump_json(rows, indent=2, exclude_unset=True) + b"\n")
 
 
-async def crawl(config: DatasetConfig, *, refresh_map: bool = False) -> list[dict]:
+async def crawl(config: DatasetConfig, *, refresh_map: bool = False) -> list[SourceRecord]:
     """Expand a seed manifest breadth-first, using local HTML wherever possible.
 
     The original manifest and mapped URLs form depth zero. Each subsequent
@@ -113,7 +121,7 @@ async def crawl(config: DatasetConfig, *, refresh_map: bool = False) -> list[dic
         rows = merge_sources(rows, [], config.base_url)
 
     frontier = rows.copy()
-    visited = {normalize_url(row["url"], config.base_url) for row in rows}
+    visited = {normalize_url(row.url, config.base_url) for row in rows}
     for depth in range(config.max_depth + 1):
         if not frontier:
             break
@@ -125,15 +133,15 @@ async def crawl(config: DatasetConfig, *, refresh_map: bool = False) -> list[dic
 
         links = []
         for row in frontier:
-            doc_id = row["document_id"]
+            doc_id = row.document_id
             html = (config.raw_dir / f"{doc_id}.html").read_bytes()
             meta = json.loads((config.raw_dir / f"{doc_id}.json").read_text(encoding="utf-8"))
-            parent_url = meta.get("final_url") or row["url"]
+            parent_url = meta.get("final_url") or row.url
             for link in extract_links(html, parent_url, config.base_url):
-                if link["url"] in visited:
+                if link.url in visited:
                     continue
-                visited.add(link["url"])
-                links.append({**link, "parent_document_id": doc_id, "depth": depth + 1})
+                visited.add(link.url)
+                links.append(link.model_copy(update={"parent_document_id": doc_id, "depth": depth + 1}))
 
         merged = merge_sources(rows, links, config.base_url)[: config.max_sources]
         frontier = merged[len(rows) :]

@@ -32,7 +32,7 @@ For targeted acquisition, use the existing downloader:
 uv run --package dataset ikea-download --id IKEA-US-031 --force
 ```
 
-The three public functions (`crawl`, `download_sources`, `convert_documents`) can also be called directly from Python or notebooks. No CLI is needed for internal helpers.
+The three public functions (`crawl`, `download_sources`, `convert_documents`) can also be called directly from Python or notebooks. No CLI is needed for internal helpers. Source, download and converted-document metadata use Pydantic models defined in `models.py`; the JSON files retain their existing flat structure and additional manifest fields.
 
 ## Local output
 
