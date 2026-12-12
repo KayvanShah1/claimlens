@@ -55,7 +55,6 @@ def test_workers_refill_without_waiting_for_slow_page(tmp_path, monkeypatch, bro
     (config.raw_dir / "IKEA-US-005.html").write_text("<main>Cached policy</main>", encoding="utf-8")
     (config.raw_dir / "IKEA-US-005.json").write_text("{}", encoding="utf-8")
     completed = []
-    increments = []
     maximum_active = 0
 
     async def scenario():
@@ -77,12 +76,11 @@ def test_workers_refill_without_waiting_for_slow_page(tmp_path, monkeypatch, bro
             completed.append(source.document_id)
 
         monkeypatch.setattr(download, "download_page", fake_download)
-        await download.download_sources(config, sources, on_progress=increments.append)
+        await download.download_sources(config, sources)
 
     asyncio.run(scenario())
     assert maximum_active == 2
     assert sorted(completed) == [source.document_id for source in sources[:4]]
-    assert sum(increments) == len(sources)
     manager, browser, context = browser_mocks
     context.close.assert_awaited_once()
     browser.close.assert_awaited_once()

@@ -1,7 +1,6 @@
 """Discover and deduplicate IKEA customer-service URLs."""
 
 import json
-from functools import partial
 from pathlib import PurePosixPath
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
@@ -9,7 +8,6 @@ from bs4 import BeautifulSoup
 from cl_utils.logger import get_logger
 from firecrawl import Firecrawl
 from pydantic import TypeAdapter
-from rich.progress import Progress
 
 from .config import DatasetConfig
 from .models import DiscoveredLink, SourceRecord
@@ -113,7 +111,6 @@ async def crawl(
     config: DatasetConfig,
     *,
     refresh_map: bool = False,
-    progress: Progress | None = None,
 ) -> list[SourceRecord]:
     """Expand a seed manifest breadth-first, using local HTML wherever possible.
 
@@ -131,8 +128,7 @@ async def crawl(
         rows = merge_sources(rows, [], config.base_url)
 
     logger.info("Starting crawl with %d seed sources", len(rows))
-    download_task = progress.add_task("Pages acquired", total=len(rows)) if progress is not None else None
-    on_progress = partial(progress.advance, download_task) if progress is not None else None
+
     frontier = rows.copy()
     visited = {normalize_url(row.url, config.base_url) for row in rows}
     for depth in range(config.max_depth + 1):
@@ -140,9 +136,7 @@ async def crawl(
             break
         save_sources(config, rows)
         logger.info("Crawl depth %d: %d sources", depth, len(frontier))
-        if progress is not None and download_task is not None:
-            progress.update(download_task, total=len(rows), description=f"Pages acquired (depth {depth})")
-        await download_sources(config, frontier, on_progress=on_progress)
+        await download_sources(config, frontier)
         if depth == config.max_depth or len(rows) >= config.max_sources:
             break
 
@@ -163,7 +157,5 @@ async def crawl(
         rows = merged
 
     save_sources(config, rows)
-    if progress is not None and download_task is not None:
-        progress.update(download_task, description="Pages acquired")
     logger.info("Crawl complete: %d sources", len(rows))
     return rows

@@ -4,18 +4,6 @@ import argparse
 import asyncio
 from pathlib import Path
 
-from cl_utils.settings import settings
-from rich import get_console
-from rich.progress import (
-    BarColumn,
-    MofNCompleteColumn,
-    Progress,
-    SpinnerColumn,
-    TaskProgressColumn,
-    TextColumn,
-    TimeElapsedColumn,
-)
-
 from cl_utils import OperationLogContext, get_logger
 
 from .config import DatasetConfig
@@ -35,26 +23,10 @@ async def run_pipeline(
     """Acquire and convert policies, or convert an existing HTML archive offline."""
     operation = OperationLogContext("ikea_policy_pipeline")
     logger.info("Starting dataset pipeline", extra=operation.started_extra())
-
-    console = get_console()
-    with_progress = settings.logging.console_enabled and console.is_terminal
-
     try:
-        with Progress(
-            SpinnerColumn(),
-            TextColumn("{task.description}"),
-            BarColumn(),
-            MofNCompleteColumn(),
-            TaskProgressColumn(),
-            TimeElapsedColumn(),
-            console=console,
-            disable=not with_progress,
-            transient=True,
-        ) as progress:
-            if archive is None:
-                await crawl(config, refresh_map=refresh_map, progress=progress)
-
-            documents = convert_documents(config, archive)
+        if archive is None:
+            await crawl(config, refresh_map=refresh_map)
+        documents = convert_documents(config, archive)
     except Exception:
         logger.exception("Dataset pipeline failed", extra=operation.completed_extra())
         raise

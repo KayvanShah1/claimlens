@@ -57,6 +57,6 @@ The converter keeps policy text, terms, tables and FAQ answers from the rendered
 
 New snapshots save the rendered body after expanding FAQs. Scripts and stylesheet tags are removed from the saved copy. Existing full-page snapshots are reused.
 
-Settings and logging are shared through `cl_utils`. Interactive runs show one cumulative acquisition counter across all crawl depths (cached pages count as acquired; the total increases as BFS discovers URLs). The console still shows stage summaries, warnings and errors above the bar. Use `LOGGING__LEVEL=INFO` for normal runs and `DEBUG` for per-document download and duplicate details. Non-interactive runs use logs only. The pipeline logs its operation ID and elapsed time.
+The pipeline logs crawl depth, download counts, the conversion result, and elapsed time. Set `LOGGING__FILE_ENABLED=true` to save logs to `logs/claimlens.log` or `LOGGING__LEVEL=DEBUG` for per-document details.
 
 The internal functions `crawl`, `download_sources` and `convert_documents` remain available for direct Python or notebook use without individual CLI commands.

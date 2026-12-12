@@ -3,7 +3,6 @@
 import asyncio
 import hashlib
 from collections import deque
-from collections.abc import Callable
 from datetime import UTC, datetime
 
 from cl_utils.logger import get_logger
@@ -99,14 +98,11 @@ async def download_sources(
     sources: list[SourceRecord],
     *,
     force: bool = False,
-    on_progress: Callable[[int], None] | None = None,
 ) -> None:
     """Run a bounded worker pool; reuse only snapshots with policy content."""
     pending = [source for source in sources if force or not is_downloaded(source, config)]
     cached = len(sources) - len(pending)
     logger.info("Download batch: %d pending, %d cached", len(pending), cached)
-    if on_progress is not None:
-        on_progress(cached)
     if not pending:
         return
 
@@ -122,8 +118,6 @@ async def download_sources(
             except Exception:
                 logger.exception("Download failed for %s: %s", source.document_id, source.url)
                 raise
-            if on_progress is not None:
-                on_progress(1)
             if queue:
                 await asyncio.sleep(config.request_delay)
 
