@@ -2,9 +2,49 @@
 
 Claim-level groundedness verification for AI-generated answers.
 
-## Reference policy collection
+Customer-support assistants often answer from policy documents but may introduce conditions, promises or exceptions that the source never states. ClaimLens aims to distinguish supported claims from unsupported ones using the supplied reference text.
 
-See the [nine official policy summaries and source index](data/README.md), covering India, Europe, the United States, Singapore and Dubai/UAE. Each document records its source, jurisdiction, dates, conditions and reuse status. The collection also includes a [redistribution review](data/REDISTRIBUTION.md).
+Built for the [Grounded or not assessment](docs/brief.md).
 
-The policy collection is documentation and dataset preparation only. No checker implementation is included.
+## Approach
 
+```mermaid
+flowchart LR
+    A[IKEA US customer-service pages] --> B[Reference dataset preparation]
+    B --> C[Reference Markdown]
+    C --> D[Claim-level checker - planned]
+    E[AI-generated answer] --> D
+    D --> F[Per-claim verdicts]
+```
+
+The dataset pipeline is implemented. The claim checker, evaluation examples and checker tests are the next stage.
+
+## Reference dataset
+
+The [IKEA US policy dataset](dataset/README.md) provides realistic reference documents containing returns, delivery, service, warranty and FAQ information. The acquisition pipeline retains source provenance and converts rendered HTML into Markdown without LLM rewriting.
+
+```bash
+uv sync --all-packages
+uv run --package dataset playwright install chromium
+uv run --package dataset ikea-pipeline
+```
+
+Set `FIRECRAWL_API_KEY` in the root `.env` when discovering new seed URLs. An existing manifest can be reused, or an existing HTML archive can be converted offline. See the dataset documentation for setup, architecture, configuration and limitations.
+
+## Project structure
+
+```text
+src/claimlens/    # Claim checker (planned)
+dataset/          # Reference dataset acquisition and conversion
+cl_utils/         # Shared settings, logging and operation timing
+scripts/          # Environment setup
+docs/             # Original assessment brief
+```
+
+## Tests
+
+```bash
+uv run --all-packages pytest
+```
+
+The dataset tests cover URL deduplication, bounded traversal, FAQ and terms preservation, content deduplication and rejection of heading-only snapshots. Acquired documents and logs remain local and are git-ignored; permission to acquire content does not imply permission to redistribute it.
