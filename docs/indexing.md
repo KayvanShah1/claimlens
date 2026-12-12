@@ -27,6 +27,18 @@ uv run claimlens-index
 
 Requires a complete dataset manifest. The first run downloads the pretrained model and tokenizer (and may fetch LlamaIndex tokenizer resources). Re-running replaces the local table; no incremental indexing or ANN index is needed for this corpus.
 
+## Model cache
+
+The shared `CommonSettings.models_dir` defaults to `data/models/`. FastEmbed receives an explicit cache directory, and the Hugging Face tokenizer is downloaded with `hf_hub_download` into a separate cache.
+
+```text
+data/models/
+  fastembed/      # ONNX embedding model and associated files
+  huggingface/    # BGE tokenizer cache
+```
+
+Set `MODELS_DIR` in the root `.env` to override the shared model directory. The default location is git-ignored. Models are downloaded on demand rather than during settings initialization. Existing external caches are not moved or deleted.
+
 ## Chunking
 
 The Markdown node parser supplies heading ancestry. SentenceSplitter splits within each section using the BGE tokenizer, reserving space for heading context. The stored evidence text is separate from the heading-enriched search text. Canonical documents are indexed once; aliases resolve through the manifest.

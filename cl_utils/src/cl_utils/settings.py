@@ -70,8 +70,15 @@ class LoggingConfig(BaseProjectSettings):
 class CommonSettings(BaseProjectSettings):
     project_name: str = Field(default="claimlens")
     project_root: Path = PROJECT_ROOT
-    log_dir: Path = Field(default=project_root / "logs")
-    data_dir: Path = Field(default=project_root / "data", description="Directory for shared data files")
+    log_dir: Path = Field(default_factory=lambda data: data["project_root"] / "logs")
+    data_dir: Path = Field(
+        default_factory=lambda data: data["project_root"] / "data",
+        description="Directory for shared data files",
+    )
+    models_dir: Path = Field(
+        default_factory=lambda data: data["data_dir"] / "models",
+        description="Directory for local model and tokenizer caches",
+    )
 
     logging: LoggingConfig = Field(default_factory=LoggingConfig)
 
@@ -79,6 +86,7 @@ class CommonSettings(BaseProjectSettings):
         """Ensure shared workspace directories exist on startup."""
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.log_dir.mkdir(parents=True, exist_ok=True)
+        self.models_dir.mkdir(parents=True, exist_ok=True)
 
 
 settings = CommonSettings()

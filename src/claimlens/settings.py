@@ -1,17 +1,16 @@
 from pathlib import Path
 
-from cl_utils.settings import PROJECT_ROOT, BaseProjectSettings
+from cl_utils.settings import CommonSettings
 from pydantic import Field, model_validator
 
 EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
 EMBEDDING_DIMENSIONS = 384
 
 
-class IndexSettings(BaseProjectSettings):
-    project_root: Path = PROJECT_ROOT
-    dataset_dir: Path = Field(default_factory=lambda data: data["project_root"] / "data" / "ikea_policy")
+class IndexSettings(CommonSettings):
+    dataset_dir: Path = Field(default_factory=lambda data: data["data_dir"] / "ikea_policy")
     documents_path: Path = Field(default_factory=lambda data: data["dataset_dir"] / "documents.json")
-    index_dir: Path = Field(default_factory=lambda data: data["project_root"] / "data" / "indexes" / "ikea_policy")
+    index_dir: Path = Field(default_factory=lambda data: data["data_dir"] / "indexes" / "ikea_policy")
 
     chunk_size: int = Field(default=384, ge=64, le=480)
     chunk_overlap: int = Field(default=32, ge=0)
@@ -26,6 +25,7 @@ class IndexSettings(BaseProjectSettings):
         return self
 
     def model_post_init(self, __context, /) -> None:
+        super().model_post_init(__context)
         self.index_dir.mkdir(parents=True, exist_ok=True)
 
 
