@@ -1,7 +1,13 @@
+import os
 from pathlib import Path
 
 from cl_utils.settings import PROJECT_ROOT, BaseProjectSettings
 from pydantic import Field, SecretStr
+
+
+def available_cpu_count() -> int:
+    """Use CPUs available to this process, falling back to the system count."""
+    return os.process_cpu_count() or os.cpu_count() or 1
 
 
 class DatasetConfig(BaseProjectSettings):
@@ -31,9 +37,10 @@ class DatasetConfig(BaseProjectSettings):
 
     # Playwright acquisition
     headless: bool = True
-    max_concurrency: int = Field(default=5, ge=1)
+    max_concurrency: int = Field(default_factory=available_cpu_count, ge=1)
     request_delay: float = Field(default=1.5, ge=1)
-    timeout_ms: int = 60_000
+    render_wait_seconds: float = Field(default=3.0, ge=0)
+    timeout_ms: int = Field(default=60_000, gt=0)
 
     def model_post_init(self, __context, /) -> None:
         """Ensure dataset directories exist on startup."""

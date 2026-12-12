@@ -1,10 +1,12 @@
 import asyncio
 import json
 
+import pytest
 from dataset.ikea_policy.config import DatasetConfig
-from dataset.ikea_policy.converter import convert_documents
+from dataset.ikea_policy.converter import convert_documents, convert_html
 from dataset.ikea_policy.crawler import crawl, merge_sources, read_sources, save_sources
 from dataset.ikea_policy.models import DiscoveredLink, SourceRecord
+from dataset.ikea_policy.pipeline import run_pipeline
 from rich.progress import Progress
 
 
@@ -62,10 +64,7 @@ def test_bfs_skips_visited_links(tmp_path, monkeypatch):
 
 def test_conversion_preserves_faq_and_deduplicates(tmp_path):
     config = DatasetConfig(project_root=tmp_path, _env_file=None)
-    sources = [
-        SourceRecord(document_id=f"IKEA-US-{i:03d}", url=f"{config.base_url}policy-{i}/")
-        for i in range(1, 4)
-    ]
+    sources = [SourceRecord(document_id=f"IKEA-US-{i:03d}", url=f"{config.base_url}policy-{i}/") for i in range(1, 4)]
     save_sources(config, sources)
 
     for source, days in zip(sources, (30, 30, 60)):
@@ -87,3 +86,35 @@ def test_conversion_preserves_faq_and_deduplicates(tmp_path):
     assert records[1].canonical_document_id == records[0].document_id
     assert records[2].canonical_document_id == records[2].document_id
     assert records[1].url == sources[1].url
+
+
+def test_pipeline_shows_one_page_counter(tmp_path, monkeypatch):
+    config = DatasetConfig(project_root=tmp_path, _env_file=None, max_sources=1)
+    save_sources(config, [SourceRecord(document_id="IKEA-US-001", url=config.base_url)])
+    (config.raw_dir / "IKEA-US-001.html").write_text("<main><h1>Returns</h1><p>Policy.</p></main>", encoding="utf-8")
+    (config.raw_dir / "IKEA-US-001.json").write_text("{}", encoding="utf-8")
+    progress = Progress(disable=True)
+    monkeypatch.setattr("dataset.ikea_policy.pipeline.Progress", lambda *args, **kwargs: progress)
+
+    records = asyncio.run(run_pipeline(config))
+
+    assert len(records) == 1
+    assert len(progress.tasks) == 1
+    assert progress.tasks[0].completed == progress.tasks[0].total == 1
+
+
+def test_conversion_keeps_warranty_links_and_terms_breaks():
+    html = """<main><h1>Limited warranty</h1>
+    <p><strong>7. Returns<br></strong>7.1<strong> </strong>Bring your receipt.</p>
+    <a href="/terms.pdf"><p>Full warranty terms</p><p>Open PDF</p></a>
+    </main>"""
+
+    text = convert_html(html, base_url="https://www.ikea.com/us/en/customer-service/")
+
+    assert "**7. Returns**  \n7.1 Bring your receipt." in text
+    assert "[Full warranty terms Open PDF](https://www.ikea.com/terms.pdf)" in text
+
+
+def test_conversion_rejects_heading_only_snapshot():
+    with pytest.raises(ValueError, match="Missing body content"):
+        convert_html('<main><h1>Customer service</h1><div class="skeleton"></div></main>')

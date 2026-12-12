@@ -1,11 +1,13 @@
 """Convert HTML into Markdown and deduplicate identical cleaned documents."""
+
 import hashlib
 import re
 from pathlib import Path
+from urllib.parse import urljoin
 from zipfile import ZipFile
 
 from cl_utils.logger import get_logger
-from markdownify import markdownify
+from markdownify import MarkdownConverter
 from pydantic import TypeAdapter
 
 from .boilerplate import policy_body
@@ -16,8 +18,22 @@ from .models import DocumentRecord
 logger = get_logger(__name__)
 
 
-def convert_html(html: bytes | str) -> str:
-    text = markdownify(str(policy_body(html)), heading_style="ATX", strip=["img"])
+class PolicyMarkdownConverter(MarkdownConverter):
+    def convert_a(self, el, text, parent_tags):
+        # Linked cards and PDF links can include multiple paragraphs in their label.
+        text = re.sub(r"(?<=\S)[ \t]*\n(?:[ \t]*\n)+[ \t]*(?=\S)", " ", text)
+        return super().convert_a(el, text, parent_tags)
+
+
+def convert_html(html: bytes | str, *, base_url: str | None = None) -> str:
+    body = policy_body(html)
+    if base_url:
+        for link in body.select("a[href]"):
+            if link["href"] and not link["href"].startswith("#"):
+                link["href"] = urljoin(base_url, link["href"])
+    text = PolicyMarkdownConverter(heading_style="ATX", strip=["img"], sup_symbol="<sup>").convert_soup(body)
+    if not re.sub(r"^[ \t]*#{1,6}[ \t].*$", "", text, flags=re.MULTILINE).strip():
+        raise ValueError("Missing body content after HTML cleanup")
     return re.sub(r"\n{3,}", "\n\n", text).strip() + "\n"
 
 
@@ -40,9 +56,11 @@ def convert_documents(config: DatasetConfig, archive: Path | None = None) -> lis
     documents: list[DocumentRecord] = []
 
     for doc_id, html in html_entries(archive, config.raw_dir):
-        text = convert_html(html)
-        if not text.strip():
-            raise ValueError(f"Empty document: {doc_id}")
+        source = sources.get(doc_id)
+        try:
+            text = convert_html(html, base_url=source.url if source else config.base_url)
+        except ValueError as exc:
+            raise ValueError(f"Invalid document {doc_id}: {exc}") from exc
         digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
         canonical_id = canonical.setdefault(digest, doc_id)
         output = config.markdown_dir / f"{doc_id}.md"
@@ -53,7 +71,6 @@ def convert_documents(config: DatasetConfig, archive: Path | None = None) -> lis
             logger.debug("Duplicate %s -> %s", doc_id, canonical_id)
             output.unlink(missing_ok=True)
 
-        source = sources.get(doc_id)
         documents.append(
             DocumentRecord(
                 **(source.model_dump(exclude={"document_id"}, exclude_unset=True) if source else {}),
