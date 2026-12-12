@@ -2,6 +2,7 @@
 
 import asyncio
 import hashlib
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 from cl_utils.logger import get_logger
@@ -58,12 +59,26 @@ async def download_page(browser: Browser, source: SourceRecord, config: DatasetC
         await page.close()
 
 
-async def download_sources(config: DatasetConfig, sources: list[SourceRecord], *, force: bool = False) -> None:
+async def download_sources(
+    config: DatasetConfig,
+    sources: list[SourceRecord],
+    *,
+    force: bool = False,
+    on_progress: Callable[[int], None] | None = None,
+) -> None:
     """Render bounded batches of pages; reuse existing HTML/metadata pairs."""
     pending = [source for source in sources if force or not is_downloaded(source, config)]
-    logger.info("Download batch: %d pending, %d cached", len(pending), len(sources) - len(pending))
+    cached = len(sources) - len(pending)
+    logger.info("Download batch: %d pending, %d cached", len(pending), cached)
+    if on_progress is not None:
+        on_progress(cached)
     if not pending:
         return
+
+    async def render(source: SourceRecord) -> None:
+        await download_page(browser, source, config)
+        if on_progress is not None:
+            on_progress(1)
 
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(headless=config.headless)
@@ -72,15 +87,16 @@ async def download_sources(config: DatasetConfig, sources: list[SourceRecord], *
             for offset in range(0, len(pending), config.max_concurrency):
                 batch = pending[offset : offset + config.max_concurrency]
                 results = await asyncio.gather(
-                    *(download_page(browser, source, config) for source in batch),
+                    *(render(source) for source in batch),
                     return_exceptions=True,
                 )
                 for source, result in zip(batch, results):
                     if isinstance(result, BaseException):
                         logger.error("Download failed for %s: %s", source.document_id, result)
                         raise result
-                logger.info("Downloaded %d/%d pages", offset + len(batch), len(pending))
                 if offset + config.max_concurrency < len(pending):
                     await asyncio.sleep(config.request_delay)
         finally:
             await browser.close()
+
+    logger.info("Acquired %d pages (%d downloaded, %d cached)", len(sources), len(pending), cached)

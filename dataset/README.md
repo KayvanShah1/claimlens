@@ -51,6 +51,6 @@ logs/
 
 Exact duplicates share a canonical Markdown file while all source IDs and URLs remain in the index. Similar but nonidentical policies are kept. Convert the complete corpus when deduplicating. Review FAQ completeness against snapshots before treating documents as ground truth.
 
-Settings and logging are shared through `cl_utils`. Use `LOGGING__LEVEL=DEBUG` for per-document download and duplicate details. The pipeline logs its operation ID and elapsed time.
+Settings and logging are shared through `cl_utils`. Interactive runs show a Rich pipeline progress bar and a cumulative acquisition bar (cached pages count as acquired; the total increases as BFS discovers URLs). The console still shows stage summaries, warnings and errors above the bars. Use `LOGGING__LEVEL=INFO` for normal runs and `DEBUG` for per-document download and duplicate details. Non-interactive runs use logs only. The pipeline logs its operation ID and elapsed time.
 
 The internal functions `crawl`, `download_sources` and `convert_documents` remain available for direct Python or notebook use without individual CLI commands.

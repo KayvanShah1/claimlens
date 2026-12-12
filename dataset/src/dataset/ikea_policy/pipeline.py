@@ -5,6 +5,9 @@ import asyncio
 from pathlib import Path
 
 from cl_utils import OperationLogContext, get_logger
+from cl_utils.settings import settings
+from rich import get_console
+from rich.progress import BarColumn, MofNCompleteColumn, Progress, SpinnerColumn, TaskProgressColumn, TextColumn, TimeElapsedColumn
 
 from .config import DatasetConfig
 from .converter import convert_documents
@@ -24,10 +27,31 @@ async def run_pipeline(
     operation = OperationLogContext("ikea_policy_pipeline")
     logger.info("Starting dataset pipeline", extra=operation.started_extra())
 
+    console = get_console()
+    with_progress = settings.logging.console_enabled and console.is_terminal
+
     try:
-        if archive is None:
-            await crawl(config, refresh_map=refresh_map)
-        documents = convert_documents(config, archive)
+        with Progress(
+            SpinnerColumn(),
+            TextColumn("{task.description}"),
+            BarColumn(),
+            MofNCompleteColumn(),
+            TaskProgressColumn(),
+            TimeElapsedColumn(),
+            console=console,
+            disable=not with_progress,
+            transient=True,
+        ) as progress:
+            pipeline_task = progress.add_task(
+                "Pipeline: converting archive" if archive else "Pipeline: discovering & acquiring",
+                total=1 if archive else 2,
+            )
+            if archive is None:
+                await crawl(config, refresh_map=refresh_map, progress=progress)
+                progress.update(pipeline_task, advance=1, description="Pipeline: converting policies")
+
+            documents = convert_documents(config, archive)
+            progress.update(pipeline_task, advance=1, description="Pipeline: complete")
     except Exception:
         logger.exception("Dataset pipeline failed", extra=operation.completed_extra())
         raise

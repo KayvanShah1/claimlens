@@ -5,6 +5,7 @@ from dataset.ikea_policy.config import DatasetConfig
 from dataset.ikea_policy.converter import convert_documents
 from dataset.ikea_policy.crawler import crawl, merge_sources, read_sources, save_sources
 from dataset.ikea_policy.models import DiscoveredLink, SourceRecord
+from rich.progress import Progress
 
 
 def test_source_deduplication(tmp_path):
@@ -40,15 +41,19 @@ def test_bfs_skips_visited_links(tmp_path, monkeypatch):
     }
     frontiers = []
 
-    async def fake_download(config, sources):
+    async def fake_download(config, sources, *, on_progress=None):
         frontiers.append([row.url for row in sources])
         for row in sources:
             links = "".join(f'<a href="{url}">Link</a>' for url in graph[row.url])
             (config.raw_dir / f"{row.document_id}.html").write_text(f"<main>{links}</main>", encoding="utf-8")
             (config.raw_dir / f"{row.document_id}.json").write_text("{}", encoding="utf-8")
+            if on_progress is not None:
+                on_progress(1)
 
     monkeypatch.setattr("dataset.ikea_policy.download.download_sources", fake_download)
-    rows = asyncio.run(crawl(config))
+    with Progress(disable=True) as progress:
+        rows = asyncio.run(crawl(config, progress=progress))
+        assert progress.tasks[0].completed == progress.tasks[0].total == 3
 
     assert frontiers == [[base], [base + "faq/"], [base + "support/"]]
     assert len(rows) == 3
