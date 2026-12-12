@@ -1,5 +1,6 @@
 import lancedb
 from fastembed import TextEmbedding
+from lancedb.index import FTS
 
 from cl_utils import OperationLogContext, get_logger
 from claimlens.reference.chunking import model_tokenizer
@@ -22,12 +23,14 @@ def write_index(config: DatasetConfig, chunks: list[ChunkRecord], model: TextEmb
     table = db.create_table(
         config.index.table_name, data=rows, schema=indexed_chunk_schema(config.embedding.dimensions), mode="overwrite"
     )
-    table.create_fts_index(
+    table.create_index(
         "search_text",
-        language=config.index.fts_language,
-        with_position=config.index.fts_with_position,
-        stem=config.index.fts_stem,
-        remove_stop_words=config.index.fts_remove_stop_words,
+        config=FTS(
+            language=config.index.fts_language,
+            with_position=config.index.fts_with_position,
+            stem=config.index.fts_stem,
+            remove_stop_words=config.index.fts_remove_stop_words,
+        ),
     )
     logger.info("Indexed %d chunks in %s", len(rows), config.index_dir)
     return table
