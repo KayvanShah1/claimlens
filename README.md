@@ -30,23 +30,21 @@ uv run --package dataset playwright install chromium
 uv run --package dataset ikea-pipeline
 ```
 
-Set `FIRECRAWL_API_KEY` in the root `.env` when discovering new seed URLs. An existing manifest can be reused, or an existing HTML archive can be converted offline. See the [dataset quick start](dataset/README.md) for acquisition commands and [dataset architecture](docs/dataset.md) for implementation, configuration and limitations.
+Set `FIRECRAWL_API_KEY` in the root `.env` for new discovery. The single command acquires, converts, deduplicates, chunks, embeds and indexes the references. Existing valid snapshots are reused.
 
-## Reference indexing
-
-Set `NLTK_DATA` as described in [indexing and retrieval](docs/indexing.md#run), then run:
+To rebuild only the reference index:
 
 ```bash
-uv run claimlens-index
+uv run --package dataset ikea-pipeline --index-only
 ```
 
-The first run downloads the BGE embedding model and tokenizer into `data/models/`.
+See the [dataset quick start](dataset/README.md), [dataset architecture](docs/dataset.md), [indexing and retrieval](docs/indexing.md) and [configuration defaults](.env.example).
 
 ## Project structure
 
 ```text
-src/claimlens/    # Reference indexing and planned checker
-dataset/          # Reference dataset acquisition and conversion
+src/claimlens/    # Shared reference utilities, retrieval and planned checker
+dataset/          # Acquisition, conversion and persistent indexing
 cl_utils/         # Shared settings, logging and operation timing
 scripts/          # Environment setup
 docs/             # Assessment brief and technical documentation
@@ -58,4 +56,4 @@ docs/             # Assessment brief and technical documentation
 uv run --all-packages pytest
 ```
 
-The dataset tests cover URL deduplication, bounded traversal, FAQ and terms preservation, content deduplication and rejection of heading-only snapshots. Acquired documents and logs remain local and are git-ignored; permission to acquire content does not imply permission to redistribute it.
+Tests cover acquisition, conversion, chunking, scoped retrieval, configuration and pipeline modes. Acquired documents and logs remain local and are git-ignored; permission to acquire content does not imply permission to redistribute it.

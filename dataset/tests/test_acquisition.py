@@ -3,9 +3,9 @@ import json
 
 import pytest
 from dataset.ikea_policy.config import DatasetConfig
-from dataset.ikea_policy.converter import convert_documents, convert_html
-from dataset.ikea_policy.crawler import crawl, merge_sources, read_sources, save_sources
-from dataset.ikea_policy.models import DiscoveredLink, SourceRecord
+from dataset.ikea_policy.acquisition.converter import convert_documents, convert_html
+from dataset.ikea_policy.acquisition.crawler import crawl, merge_sources, read_sources, save_sources
+from dataset.ikea_policy.acquisition.models import DiscoveredLink, SourceRecord
 
 
 def test_source_deduplication(tmp_path):
@@ -48,7 +48,7 @@ def test_bfs_skips_visited_links(tmp_path, monkeypatch):
             (config.raw_dir / f"{row.document_id}.html").write_text(f"<main>{links}</main>", encoding="utf-8")
             (config.raw_dir / f"{row.document_id}.json").write_text("{}", encoding="utf-8")
 
-    monkeypatch.setattr("dataset.ikea_policy.download.download_sources", fake_download)
+    monkeypatch.setattr("dataset.ikea_policy.acquisition.download.download_sources", fake_download)
     rows = asyncio.run(crawl(config))
 
     assert frontiers == [[base], [base + "faq/"], [base + "support/"]]

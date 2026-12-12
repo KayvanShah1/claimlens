@@ -6,8 +6,7 @@ from datetime import UTC, datetime
 from cl_utils.logger import get_logger
 from playwright.async_api import BrowserContext, async_playwright
 
-from .boilerplate import CHROME_SELECTOR
-from .config import DatasetConfig
+from ..config import DatasetConfig
 from .converter import convert_html
 from .crawler import normalize_url
 from .models import DownloadMetadata, SourceRecord
@@ -21,7 +20,7 @@ def is_downloaded(source: SourceRecord, config: DatasetConfig) -> bool:
     if not html_path.is_file() or not (config.raw_dir / f"{doc_id}.json").is_file():
         return False
     try:
-        convert_html(html_path.read_bytes())
+        convert_html(html_path.read_bytes(), config=config.html)
     except ValueError:
         logger.warning("Reacquiring %s: cached HTML has no substantive content", doc_id)
         return False
@@ -54,13 +53,13 @@ async def download_page(context: BrowserContext, source: SourceRecord, config: D
                 body.querySelectorAll(chromeSelector + ', h1, h2, h3, h4, h5, h6').forEach(node => node.remove());
                 return !loading && Boolean(body.textContent.trim());
             }""",
-            arg=CHROME_SELECTOR,
+            arg=config.html.chrome_selector,
             timeout=config.timeout_ms,
         )
         # Expand visible FAQ controls and retain their rendered answer panels.
         for button in await main.locator("button[aria-expanded][aria-controls]").all():
             if await button.is_visible() and await button.get_attribute("aria-expanded") == "false":
-                await button.click(timeout=5_000)
+                await button.click(timeout=config.html.faq_click_timeout_ms)
                 panel_id = await button.get_attribute("aria-controls")
                 await page.locator(f'[id="{panel_id}"]').wait_for(state="visible", timeout=config.timeout_ms)
 
@@ -73,7 +72,7 @@ async def download_page(context: BrowserContext, source: SourceRecord, config: D
         )
         data = f'<!doctype html>\n<meta charset="utf-8">\n<body>{body_html}</body>\n'.encode()
         doc_id = source.document_id
-        convert_html(data)
+        convert_html(data, config=config.html)
         (config.raw_dir / f"{doc_id}.html").write_bytes(data)
         record = DownloadMetadata(
             **source.model_dump(exclude_unset=True),

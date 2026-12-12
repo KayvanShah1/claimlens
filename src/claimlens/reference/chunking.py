@@ -1,34 +1,20 @@
-import hashlib
+import os
 from collections.abc import Callable
 
 from huggingface_hub import hf_hub_download
-from llama_index.core import Document
-from llama_index.core.node_parser import MarkdownNodeParser, SentenceSplitter
-from pydantic import TypeAdapter
 from tokenizers import Tokenizer
 
-from cl_utils import get_logger
-from claimlens.settings import EMBEDDING_MODEL, IndexSettings
+from claimlens.settings import ReferenceSettings
 
 from .models import ChunkRecord, ReferenceDocument
 
-logger = get_logger(__name__)
-MANIFEST = TypeAdapter(list[ReferenceDocument])
 
-
-def read_manifest(config: IndexSettings) -> list[ReferenceDocument]:
-    rows = MANIFEST.validate_json(config.documents_path.read_bytes())
-    if not rows:
-        raise ValueError("Reference manifest is empty; run ikea-pipeline first")
-    return rows
-
-
-def model_tokenizer(config: IndexSettings) -> Callable:
+def model_tokenizer(config: ReferenceSettings) -> Callable:
     """Use the BGE tokenizer rather than a different model's token budget."""
     tokenizer_path = hf_hub_download(
-        repo_id=EMBEDDING_MODEL,
-        filename="tokenizer.json",
-        cache_dir=config.models_dir / "huggingface",
+        repo_id=config.embedding.tokenizer_repo or config.embedding.model_name,
+        filename=config.embedding.tokenizer_filename,
+        cache_dir=config.tokenizer_cache_dir,
     )
     tokenizer = Tokenizer.from_file(tokenizer_path)
     tokenizer.no_truncation()
@@ -38,13 +24,18 @@ def model_tokenizer(config: IndexSettings) -> Callable:
 def chunk_document(
     document: ReferenceDocument,
     markdown: str,
-    config: IndexSettings,
+    config: ReferenceSettings,
     tokenize: Callable,
 ) -> list[ChunkRecord]:
+    # Set the default before LlamaIndex loads its NLTK resources.
+    os.environ.setdefault("NLTK_DATA", str(config.nltk_dir))
+    from llama_index.core import Document
+    from llama_index.core.node_parser import MarkdownNodeParser, SentenceSplitter
+
     parser = MarkdownNodeParser.from_defaults(header_path_separator=" > ")
     splitter = SentenceSplitter(
-        chunk_size=config.chunk_size,
-        chunk_overlap=config.chunk_overlap,
+        chunk_size=config.chunking.size,
+        chunk_overlap=config.chunking.overlap,
         tokenizer=tokenize,
     )
     sections = parser.get_nodes_from_documents([Document(text=markdown, id_=document.canonical_document_id)])
@@ -63,7 +54,7 @@ def chunk_document(
         for chunk_index, chunk in enumerate(splitter.split_text_metadata_aware(text, heading_path)):
             search_text = f"{heading_path}\n\n{chunk}" if heading_path else chunk
             token_count = len(tokenize(search_text))
-            if token_count > config.chunk_size:
+            if token_count > config.chunking.size:
                 raise ValueError(f"Chunk exceeds token budget: {document.document_id}, section {section_index}")
             chunks.append(
                 ChunkRecord(
@@ -80,27 +71,4 @@ def chunk_document(
                     token_count=token_count,
                 )
             )
-    return chunks
-
-
-def load_chunks(config: IndexSettings, tokenize: Callable) -> list[ChunkRecord]:
-    rows = read_manifest(config)
-    canonical = {row.document_id: row for row in rows if row.document_id == row.canonical_document_id}
-    for row in rows:
-        source = canonical.get(row.canonical_document_id)
-        if source is None or (row.sha256, row.file) != (source.sha256, source.file):
-            raise ValueError(f"Invalid canonical reference: {row.document_id}")
-
-    chunks = []
-    for document in canonical.values():
-        path = config.dataset_dir / document.file
-        markdown = path.read_text(encoding="utf-8")
-        if hashlib.sha256(markdown.encode("utf-8")).hexdigest() != document.sha256:
-            raise ValueError(f"Markdown hash mismatch: {document.document_id}; regenerate documents.json")
-        document_chunks = chunk_document(document, markdown, config, tokenize)
-        if not document_chunks:
-            raise ValueError(f"No evidence chunks: {document.document_id}")
-        chunks.extend(document_chunks)
-
-    logger.info("Parsed %d canonical documents into %d chunks (%d source IDs)", len(canonical), len(chunks), len(rows))
     return chunks

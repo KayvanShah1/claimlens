@@ -9,7 +9,7 @@ from markdownify import MarkdownConverter
 from pydantic import TypeAdapter
 
 from .boilerplate import policy_body
-from .config import DatasetConfig
+from ..config import DatasetConfig, HTMLConfig
 from .crawler import read_sources
 from .models import DocumentRecord
 
@@ -23,8 +23,8 @@ class PolicyMarkdownConverter(MarkdownConverter):
         return super().convert_a(el, text, parent_tags)
 
 
-def convert_html(html: bytes | str, *, base_url: str | None = None) -> str:
-    body = policy_body(html)
+def convert_html(html: bytes | str, *, base_url: str | None = None, config: HTMLConfig | None = None) -> str:
+    body = policy_body(html, config)
     if base_url:
         for link in body.select("a[href]"):
             if link["href"] and not link["href"].startswith("#"):
@@ -56,7 +56,7 @@ def convert_documents(config: DatasetConfig, archive: Path | None = None) -> lis
     for doc_id, html in html_entries(archive, config.raw_dir):
         source = sources.get(doc_id)
         try:
-            text = convert_html(html, base_url=source.url if source else config.base_url)
+            text = convert_html(html, base_url=source.url if source else config.base_url, config=config.html)
         except ValueError as exc:
             raise ValueError(f"Invalid document {doc_id}: {exc}") from exc
         digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -75,7 +75,9 @@ def convert_documents(config: DatasetConfig, archive: Path | None = None) -> lis
                 document_id=doc_id,
                 canonical_document_id=canonical_id,
                 sha256=digest,
-                file=f"markdown/{canonical_id}.md",
+                file=(config.markdown_dir / f"{canonical_id}.md").relative_to(config.dataset_dir).as_posix()
+                if (config.markdown_dir / f"{canonical_id}.md").is_relative_to(config.dataset_dir)
+                else str((config.markdown_dir / f"{canonical_id}.md").resolve()),
             )
         )
 

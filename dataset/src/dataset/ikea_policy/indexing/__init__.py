@@ -1,0 +1,1 @@
+"""Persistent reference index construction."""

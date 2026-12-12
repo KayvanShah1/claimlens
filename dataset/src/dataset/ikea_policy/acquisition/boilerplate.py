@@ -1,18 +1,16 @@
 from bs4 import BeautifulSoup, Tag
 
-CHROME_SELECTOR = (
-    "script, style, noscript, svg, nav, footer, [role=navigation], "
-    "[role=contentinfo], .ap-container, #onetrust-banner-sdk, #onetrust-pc-sdk"
-)
+from ..config import HTMLConfig
 
 
-def policy_body(html: bytes | str) -> Tag:
+def policy_body(html: bytes | str, config: HTMLConfig | None = None) -> Tag:
+    config = config or HTMLConfig()
     soup = BeautifulSoup(html, "html.parser")
     main = soup.select_one("main, [role=main]")
     if main is None:
         raise ValueError("Missing main content")
     body = main.select_one(".document") or main
-    for node in body.select(CHROME_SELECTOR):
+    for node in body.select(config.chrome_selector):
         if node.parent is not None:
             node.decompose()
 

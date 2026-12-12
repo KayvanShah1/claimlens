@@ -1,8 +1,9 @@
 import os
 from pathlib import Path
 
-from cl_utils.settings import PROJECT_ROOT, BaseProjectSettings
-from pydantic import Field, SecretStr
+from pydantic import BaseModel, Field, SecretStr
+
+from claimlens.settings import ReferenceSettings
 
 
 def available_cpu_count() -> int:
@@ -10,15 +11,21 @@ def available_cpu_count() -> int:
     return os.process_cpu_count() or os.cpu_count() or 1
 
 
-class DatasetConfig(BaseProjectSettings):
-    # Workspace paths
-    project_root: Path = PROJECT_ROOT
-    data_dir: Path = Field(default_factory=lambda data: data["project_root"] / "data" / "ikea_policy")
-    sources_path: Path = Field(default_factory=lambda data: data["data_dir"] / "sources.json")
-    raw_dir: Path = Field(default_factory=lambda data: data["data_dir"] / "raw")
-    markdown_dir: Path = Field(default_factory=lambda data: data["data_dir"] / "markdown")
+class HTMLConfig(BaseModel):
+    chrome_selector: str = (
+        "script, style, noscript, svg, nav, footer, [role=navigation], "
+        "[role=contentinfo], .ap-container, #onetrust-banner-sdk, #onetrust-pc-sdk"
+    )
+    faq_click_timeout_ms: int = Field(default=5_000, gt=0)
 
-    documents_path: Path = Field(default_factory=lambda data: data["data_dir"] / "documents.json")
+
+class DatasetConfig(ReferenceSettings):
+    # Acquisition paths; reference and model paths are inherited.
+    sources_path: Path = Field(default_factory=lambda data: data["dataset_dir"] / "sources.json")
+    raw_dir: Path = Field(default_factory=lambda data: data["dataset_dir"] / "raw")
+    markdown_dir: Path = Field(default_factory=lambda data: data["dataset_dir"] / "markdown")
+
+    html: HTMLConfig = Field(default_factory=HTMLConfig)
 
     # Firecrawl discovery
     firecrawl_api_key: SecretStr | None = None
@@ -44,7 +51,8 @@ class DatasetConfig(BaseProjectSettings):
 
     def model_post_init(self, __context, /) -> None:
         """Ensure dataset directories exist on startup."""
-        for path in (self.data_dir, self.sources_path.parent, self.raw_dir, self.markdown_dir):
+        super().model_post_init(__context)
+        for path in (self.dataset_dir, self.sources_path.parent, self.documents_path.parent, self.raw_dir, self.markdown_dir):
             path.mkdir(parents=True, exist_ok=True)
 
 

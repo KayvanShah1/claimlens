@@ -2,7 +2,7 @@
 
 Reference documents for testing whether customer-support answers are grounded in a policy. IKEA's US customer-service pages provide realistic examples of eligibility rules, deadlines, exceptions, fees and related FAQs.
 
-The pipeline acquires rendered pages, retains source metadata and converts the policy content into Markdown. It does not summarize or rewrite policy statements with an LLM.
+The pipeline acquires rendered pages, retains source metadata, converts policy content into Markdown and builds the persistent reference index. It does not summarize or rewrite policy statements with an LLM.
 
 For installation, acquisition commands and the original archive, see the [dataset package README](../dataset/README.md).
 
@@ -22,11 +22,14 @@ flowchart TD
     R --> L["Extract in-scope main-content links"]
     L -->|New URLs within bounds| B
     R -->|Traversal complete| X["converter.py"]
-    Z["Existing HTML ZIP"] -->|Offline mode| X
+    Z["Existing HTML ZIP"] -->|Archive mode| X
     X --> H["BeautifulSoup: remove boilerplate"]
     H --> K["Markdown conversion"]
     K --> Q["SHA-256 content deduplication"]
     Q --> O["Markdown files + documents.json"]
+    O --> I["Section-aware chunking and embeddings"]
+    I --> V["LanceDB + FTS"]
+    O -->|Index-only mode| I
 ```
 
 ### Discovery and acquisition
@@ -74,6 +77,10 @@ flowchart LR
 
 Exact duplicates share a canonical Markdown file, while every converted source retains its ID and available source metadata in the index. Similar but nonidentical policies are kept. Download metadata includes the original source fields, final URL, HTTP status, retrieval timestamp and raw HTML hash. The document index records canonical IDs, Markdown hashes and relative file paths.
 
+## Indexing
+
+The indexing stage reads only the canonical Markdown referenced in `documents.json`, embeds it and builds the persistent LanceDB table. See [indexing and retrieval](indexing.md) for its implementation and configuration.
+
 ## Environment notes
 
 The Windows setup script installs only the Chromium headless shell. Install full Chromium with `uv run --package dataset playwright install chromium` when using `HEADLESS=false`. If a Windows terminal encounters Unicode encoding errors, set `$env:PYTHONIOENCODING = "utf-8"` before execution.
@@ -82,7 +89,7 @@ Acquire only authorized customer-service pages.
 
 ## Configuration
 
-`DatasetConfig` inherits shared Pydantic settings from `cl_utils`. Optional root `.env` overrides:
+`DatasetConfig` inherits `ReferenceSettings` from ClaimLens, which inherits shared `CommonSettings` from `cl_utils`. `DATA_DIR` is the workspace data root; `DATASET_DIR` is the IKEA corpus directory. Optional root `.env` overrides:
 
 ```dotenv
 MAP_LIMIT=300
@@ -122,6 +129,8 @@ data/ikea_policy/
     IKEA-US-001.md          # Canonical reference document
   documents.json            # Source-to-canonical document index
   ikea_us_raw_rendered.zip  # Optional original archive
+data/indexes/ikea_policy/   # Persistent LanceDB index
+data/models/                # Cached embedding and tokenizer resources
 logs/
   claimlens.log             # Optional rotating log
 ```
@@ -130,15 +139,17 @@ logs/
 
 | Module | Responsibility |
 | --- | --- |
-| `pipeline.py` | Single entry point; acquisition and conversion orchestration |
+| `pipeline.py` | Single entry point; acquisition, conversion and indexing orchestration |
 | `config.py` | Dataset-specific settings |
-| `crawler.py` | Firecrawl discovery, URL scope, manifest and BFS |
-| `download.py` | Concurrent rendering, FAQ expansion and snapshot validation |
-| `boilerplate.py` | Policy body extraction and HTML cleanup |
-| `converter.py` | Markdown conversion and exact deduplication |
-| `models.py` | Pydantic source, download and document metadata |
+| `acquisition/crawler.py` | Firecrawl discovery, URL scope, manifest and BFS |
+| `acquisition/download.py` | Concurrent rendering, FAQ expansion and snapshot validation |
+| `acquisition/boilerplate.py` | Policy body extraction and HTML cleanup |
+| `acquisition/converter.py` | Markdown conversion and exact deduplication |
+| `acquisition/models.py` | Pydantic source, download and document metadata |
 
-The internal functions `crawl`, `download_sources` and `convert_documents` remain available for direct Python or notebook use.
+`indexing/` owns loading canonical files, batch embedding and persistent index construction. Source-independent chunking and model initialization remain in `claimlens.reference`; runtime search is in `claimlens.retrieval`.
+
+The internal acquisition and indexing functions remain available for direct Python or notebook use.
 
 ## Tests and limitations
 
@@ -151,6 +162,6 @@ Tests cover source-ID preservation, URL deduplication, BFS cycle handling, FAQ p
 - URL scope is not semantic policy classification; some customer-service pages may be informational rather than policy documents.
 - The content check detects empty or heading-only snapshots but cannot guarantee that every policy clause or dynamic FAQ answer was captured. Review reference documents against the snapshots before constructing evaluation cases.
 - Links to warranty PDFs are retained, but linked PDF text is not acquired or converted.
-- Conversion rebuilds the index from the selected raw directory or archive. Use the complete corpus for deduplication; unrelated older Markdown files may remain after a partial conversion.
+- Conversion rebuilds the document manifest from the selected raw directory or archive. Use the complete corpus for deduplication; unrelated older Markdown files may remain after a partial conversion.
 - The original 150-source archive is a starting collection, not the final count of the expanded dataset. The generated manifest and index are the authoritative local counts.
 - Raw and converted documents are git-ignored. Acquisition permission does not establish redistribution rights.

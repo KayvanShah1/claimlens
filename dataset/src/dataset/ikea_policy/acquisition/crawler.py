@@ -7,7 +7,7 @@ from cl_utils.logger import get_logger
 from firecrawl import Firecrawl
 from pydantic import TypeAdapter
 
-from .config import DatasetConfig
+from ..config import DatasetConfig
 from .models import DiscoveredLink, SourceRecord
 
 logger = get_logger(__name__)
