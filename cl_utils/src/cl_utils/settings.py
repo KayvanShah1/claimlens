@@ -57,7 +57,7 @@ class LoggingConfig(BaseProjectSettings):
     """
 
     level: str = Field(default="INFO")
-    file_enabled: bool = Field(default=True)
+    file_enabled: bool = Field(default=False)
     console_enabled: bool = Field(default=True)
     file_name: str = Field(
         default="claimlens.log",
