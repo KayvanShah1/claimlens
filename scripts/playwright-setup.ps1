@@ -1,0 +1,1 @@
+uv run --package dataset playwright install --only-shell chromium
