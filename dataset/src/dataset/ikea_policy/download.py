@@ -1,15 +1,17 @@
 """Acquire rendered HTML concurrently with Playwright."""
 
-import argparse
 import asyncio
 import hashlib
 from datetime import UTC, datetime
 
+from cl_utils.logger import get_logger
 from playwright.async_api import Browser, async_playwright
 
 from .config import DatasetConfig
-from .crawler import normalize_url, read_sources
+from .crawler import normalize_url
 from .models import DownloadMetadata, SourceRecord
+
+logger = get_logger(__name__)
 
 
 def is_downloaded(source: SourceRecord, config: DatasetConfig) -> bool:
@@ -21,6 +23,7 @@ async def download_page(browser: Browser, source: SourceRecord, config: DatasetC
     url = normalize_url(source.url, config.base_url)
     if url is None:
         raise ValueError(f"Out-of-scope URL: {source.url}")
+    logger.debug("Rendering %s: %s", source.document_id, url)
     page = await browser.new_page()
     try:
         response = await page.goto(url, wait_until="domcontentloaded", timeout=config.timeout_ms)
@@ -50,7 +53,7 @@ async def download_page(browser: Browser, source: SourceRecord, config: DatasetC
         (config.raw_dir / f"{doc_id}.json").write_text(
             record.model_dump_json(indent=2, exclude_unset=True), encoding="utf-8"
         )
-        print(f"Downloaded {doc_id}")
+        logger.debug("Downloaded %s", doc_id)
     finally:
         await page.close()
 
@@ -58,6 +61,7 @@ async def download_page(browser: Browser, source: SourceRecord, config: DatasetC
 async def download_sources(config: DatasetConfig, sources: list[SourceRecord], *, force: bool = False) -> None:
     """Render bounded batches of pages; reuse existing HTML/metadata pairs."""
     pending = [source for source in sources if force or not is_downloaded(source, config)]
+    logger.info("Download batch: %d pending, %d cached", len(pending), len(sources) - len(pending))
     if not pending:
         return
 
@@ -71,25 +75,12 @@ async def download_sources(config: DatasetConfig, sources: list[SourceRecord], *
                     *(download_page(browser, source, config) for source in batch),
                     return_exceptions=True,
                 )
-                for result in results:
+                for source, result in zip(batch, results):
                     if isinstance(result, BaseException):
+                        logger.error("Download failed for %s: %s", source.document_id, result)
                         raise result
+                logger.info("Downloaded %d/%d pages", offset + len(batch), len(pending))
                 if offset + config.max_concurrency < len(pending):
                     await asyncio.sleep(config.request_delay)
         finally:
             await browser.close()
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--id", help="Download one document")
-    parser.add_argument("--limit", type=int)
-    parser.add_argument("--force", action="store_true")
-    args = parser.parse_args()
-    config = DatasetConfig()
-    sources = [s for s in read_sources(config) if not args.id or s.document_id == args.id][: args.limit]
-    asyncio.run(download_sources(config, sources, force=args.force))
-
-
-if __name__ == "__main__":
-    main()

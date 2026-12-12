@@ -1,10 +1,10 @@
 """Convert HTML into Markdown and deduplicate identical cleaned documents."""
-import argparse
 import hashlib
 import re
 from pathlib import Path
 from zipfile import ZipFile
 
+from cl_utils.logger import get_logger
 from markdownify import markdownify
 from pydantic import TypeAdapter
 
@@ -12,6 +12,8 @@ from .boilerplate import policy_body
 from .config import DatasetConfig
 from .crawler import read_sources
 from .models import DocumentRecord
+
+logger = get_logger(__name__)
 
 
 def convert_html(html: bytes | str) -> str:
@@ -32,6 +34,7 @@ def html_entries(archive: Path | None, raw_dir: Path):
 
 def convert_documents(config: DatasetConfig, archive: Path | None = None) -> list[DocumentRecord]:
     """Keep one Markdown file per exact content hash, with all source aliases."""
+    logger.info("Converting HTML from %s", archive or config.raw_dir)
     sources = {row.document_id: row for row in read_sources(config)}
     canonical: dict[str, str] = {}
     documents: list[DocumentRecord] = []
@@ -47,6 +50,7 @@ def convert_documents(config: DatasetConfig, archive: Path | None = None) -> lis
         if doc_id == canonical_id:
             output.write_text(text, encoding="utf-8")
         else:
+            logger.debug("Duplicate %s -> %s", doc_id, canonical_id)
             output.unlink(missing_ok=True)
 
         source = sources.get(doc_id)
@@ -65,16 +69,5 @@ def convert_documents(config: DatasetConfig, archive: Path | None = None) -> lis
     config.documents_path.write_bytes(
         TypeAdapter(list[DocumentRecord]).dump_json(documents, indent=2, exclude_unset=True) + b"\n"
     )
-    print(f"{len(documents)} sources, {len(canonical)} unique Markdown documents")
+    logger.info("Converted %d sources into %d unique Markdown documents", len(documents), len(canonical))
     return documents
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--archive", type=Path, help="Existing rendered HTML ZIP")
-    args = parser.parse_args()
-    convert_documents(DatasetConfig(), args.archive)
-
-
-if __name__ == "__main__":
-    main()

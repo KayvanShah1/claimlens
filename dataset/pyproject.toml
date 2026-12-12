@@ -18,9 +18,7 @@ dependencies = [
 ]
 
 [project.scripts]
-ikea-crawl = "dataset.ikea_policy.crawler:main"
-ikea-download = "dataset.ikea_policy.download:main"
-ikea-convert = "dataset.ikea_policy.converter:main"
+ikea-pipeline = "dataset.ikea_policy.pipeline:main"
 
 [build-system]
 requires = ["uv_build>=0.13.12,<0.14.0"]

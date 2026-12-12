@@ -1,17 +1,18 @@
 """Discover and deduplicate IKEA customer-service URLs."""
 
-import asyncio
 import json
 from pathlib import PurePosixPath
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
+from cl_utils.logger import get_logger
 from firecrawl import Firecrawl
 from pydantic import TypeAdapter
 
 from .config import DatasetConfig
 from .models import DiscoveredLink, SourceRecord
 
+logger = get_logger(__name__)
 SOURCE_MANIFEST = TypeAdapter(list[SourceRecord])
 
 
@@ -51,6 +52,7 @@ def discover(config: DatasetConfig) -> list[DiscoveredLink]:
     """Seed the traversal using Firecrawl Map."""
     if config.firecrawl_api_key is None:
         raise ValueError("Set FIRECRAWL_API_KEY in .env")
+    logger.info("Discovering seed URLs with Firecrawl Map")
     client = Firecrawl(api_key=config.firecrawl_api_key.get_secret_value())
     links = [DiscoveredLink(url=config.base_url, source="seed")]
     for query in config.map_queries:
@@ -62,6 +64,7 @@ def discover(config: DatasetConfig) -> list[DiscoveredLink]:
             include_subdomains=False,
             ignore_query_parameters=True,
         )
+        logger.debug("Firecrawl query %r returned %d links", query, len(result.links))
         links.extend(
             DiscoveredLink(
                 **link.model_dump(mode="json"),
@@ -120,13 +123,14 @@ async def crawl(config: DatasetConfig, *, refresh_map: bool = False) -> list[Sou
     else:
         rows = merge_sources(rows, [], config.base_url)
 
+    logger.info("Starting crawl with %d seed sources", len(rows))
     frontier = rows.copy()
     visited = {normalize_url(row.url, config.base_url) for row in rows}
     for depth in range(config.max_depth + 1):
         if not frontier:
             break
         save_sources(config, rows)
-        print(f"Depth {depth}: {len(frontier)} sources")
+        logger.info("Crawl depth %d: %d sources", depth, len(frontier))
         await download_sources(config, frontier)
         if depth == config.max_depth or len(rows) >= config.max_sources:
             break
@@ -148,14 +152,5 @@ async def crawl(config: DatasetConfig, *, refresh_map: bool = False) -> list[Sou
         rows = merged
 
     save_sources(config, rows)
+    logger.info("Crawl complete: %d sources", len(rows))
     return rows
-
-
-def main() -> None:
-    config = DatasetConfig()
-    rows = asyncio.run(crawl(config))
-    print(f"{len(rows)} sources: {config.sources_path}")
-
-
-if __name__ == "__main__":
-    main()
