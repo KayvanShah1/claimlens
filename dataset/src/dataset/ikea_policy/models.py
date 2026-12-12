@@ -1,5 +1,3 @@
-"""Metadata shared by discovery, acquisition and conversion."""
-
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict

@@ -1,5 +1,3 @@
-"""Remove website chrome while retaining policy and FAQ content."""
-
 from bs4 import BeautifulSoup, Tag
 
 CHROME_SELECTOR = (

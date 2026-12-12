@@ -1,5 +1,3 @@
-"""Acquire rendered HTML concurrently with Playwright."""
-
 import asyncio
 import hashlib
 from collections import deque

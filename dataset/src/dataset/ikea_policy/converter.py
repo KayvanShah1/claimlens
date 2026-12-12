@@ -1,5 +1,3 @@
-"""Convert HTML into Markdown and deduplicate identical cleaned documents."""
-
 import hashlib
 import re
 from pathlib import Path

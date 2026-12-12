@@ -1,5 +1,3 @@
-"""Discover and deduplicate IKEA customer-service URLs."""
-
 import json
 from pathlib import PurePosixPath
 from urllib.parse import urljoin, urlsplit, urlunsplit

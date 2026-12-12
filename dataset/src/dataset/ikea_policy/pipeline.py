@@ -1,5 +1,3 @@
-"""Run the IKEA policy dataset preparation pipeline."""
-
 import argparse
 import asyncio
 from pathlib import Path
@@ -42,7 +40,7 @@ async def run_pipeline(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Run the IKEA policy dataset preparation pipeline.")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--archive", type=Path, help="Convert an existing HTML archive without network requests")
     mode.add_argument("--refresh-map", action="store_true", help="Refresh Firecrawl discovery before crawling")
