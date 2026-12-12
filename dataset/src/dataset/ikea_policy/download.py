@@ -1,42 +1,77 @@
-"""Download rendered HTML and source metadata with Playwright."""
+"""Acquire rendered HTML concurrently with Playwright."""
 import argparse
+import asyncio
 import hashlib
 import json
 from datetime import datetime, timezone
-from time import sleep
 
-from playwright.sync_api import Page, sync_playwright
+from playwright.async_api import Browser, async_playwright
 
 from .config import DatasetConfig
-from .crawler import normalize_url
+from .crawler import normalize_url, read_sources
 
 
-def download_page(page: Page, source: dict, config: DatasetConfig) -> None:
+def is_downloaded(source: dict, config: DatasetConfig) -> bool:
+    doc_id = source["document_id"]
+    return (config.raw_dir / f"{doc_id}.html").is_file() and (config.raw_dir / f"{doc_id}.json").is_file()
+
+
+async def download_page(browser: Browser, source: dict, config: DatasetConfig) -> None:
     url = normalize_url(source["url"], config.base_url)
     if url is None:
         raise ValueError(f"Out-of-scope URL: {source['url']}")
-    response = page.goto(url, wait_until="domcontentloaded", timeout=config.timeout_ms)
-    if response is None or not response.ok:
-        raise RuntimeError(f"Download failed: {url} ({response.status if response else 'no response'})")
-    if normalize_url(page.url, config.base_url) is None:
-        raise RuntimeError(f"Unexpected redirect: {page.url}")
+    page = await browser.new_page()
+    try:
+        response = await page.goto(url, wait_until="domcontentloaded", timeout=config.timeout_ms)
+        if response is None or not response.ok:
+            raise RuntimeError(f"Download failed: {url} ({response.status if response else 'no response'})")
+        if normalize_url(page.url, config.base_url) is None:
+            raise RuntimeError(f"Unexpected redirect: {page.url}")
 
-    main = page.locator("main, [role=main]").first
-    main.wait_for(timeout=config.timeout_ms)
-    # Expand visible FAQ controls, not unrelated navigation buttons.
-    for button in main.locator("button[aria-expanded][aria-controls]").all():
-        if button.is_visible() and button.get_attribute("aria-expanded") == "false":
-            button.click(timeout=5_000)
+        main = page.locator("main, [role=main]").first
+        await main.wait_for(timeout=config.timeout_ms)
+        # Expand visible FAQ controls and retain their rendered answer panels.
+        for button in await main.locator("button[aria-expanded][aria-controls]").all():
+            if await button.is_visible() and await button.get_attribute("aria-expanded") == "false":
+                await button.click(timeout=5_000)
 
-    data = page.content().encode("utf-8")
-    doc_id = source["document_id"]
-    (config.raw_dir / f"{doc_id}.html").write_bytes(data)
-    record = {
-        **source, "final_url": page.url, "http_status": response.status,
-        "retrieved_at": datetime.now(timezone.utc).isoformat(),
-        "rendered": True, "sha256": hashlib.sha256(data).hexdigest(),
-    }
-    (config.raw_dir / f"{doc_id}.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
+        data = (await page.content()).encode("utf-8")
+        doc_id = source["document_id"]
+        (config.raw_dir / f"{doc_id}.html").write_bytes(data)
+        record = {
+            **source, "final_url": page.url, "http_status": response.status,
+            "retrieved_at": datetime.now(timezone.utc).isoformat(),
+            "rendered": True, "sha256": hashlib.sha256(data).hexdigest(),
+        }
+        (config.raw_dir / f"{doc_id}.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
+        print(f"Downloaded {doc_id}")
+    finally:
+        await page.close()
+
+
+async def download_sources(config: DatasetConfig, sources: list[dict], *, force: bool = False) -> None:
+    """Render bounded batches of pages; reuse existing HTML/metadata pairs."""
+    pending = [source for source in sources if force or not is_downloaded(source, config)]
+    if not pending:
+        return
+
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            # A batch is a simple concurrency bound; do not start another batch after an error.
+            for offset in range(0, len(pending), config.max_concurrency):
+                batch = pending[offset:offset + config.max_concurrency]
+                results = await asyncio.gather(
+                    *(download_page(browser, source, config) for source in batch),
+                    return_exceptions=True,
+                )
+                for result in results:
+                    if isinstance(result, BaseException):
+                        raise result
+                if offset + config.max_concurrency < len(pending):
+                    await asyncio.sleep(config.request_delay)
+        finally:
+            await browser.close()
 
 
 def main() -> None:
@@ -46,19 +81,8 @@ def main() -> None:
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
     config = DatasetConfig()
-    sources = json.loads(config.sources_path.read_text(encoding="utf-8"))
-    sources = [s for s in sources if not args.id or s["document_id"] == args.id][:args.limit]
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
-        page = browser.new_page()
-        for source in sources:
-            doc_id = source["document_id"]
-            if not args.force and (config.raw_dir / f"{doc_id}.html").exists() and (config.raw_dir / f"{doc_id}.json").exists():
-                continue
-            sleep(config.request_delay)
-            download_page(page, source, config)
-            print(f"Downloaded {doc_id}")
-        browser.close()
+    sources = [s for s in read_sources(config) if not args.id or s["document_id"] == args.id][:args.limit]
+    asyncio.run(download_sources(config, sources, force=args.force))
 
 
 if __name__ == "__main__":
