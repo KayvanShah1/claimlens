@@ -1,13 +1,18 @@
 [project]
 name = "dataset"
 version = "0.1.0"
-description = "Add your description here"
+description = "Reference dataset preparation for ClaimLens"
 readme = "README.md"
 authors = [
     { name = "Kayvan Shah", email = "59110083+KayvanShah1@users.noreply.github.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "requests>=2.31",
+    "beautifulsoup4>=4.12",
+    "markdownify>=0.11.6",
+    "playwright>=1.40",
+]
 
 [project.scripts]
 dataset = "dataset:main"
