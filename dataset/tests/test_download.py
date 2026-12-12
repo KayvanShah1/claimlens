@@ -176,7 +176,10 @@ def test_browser_waits_for_hydration_and_closes_pages(tmp_path):
                 assert metadata["sha256"] == hashlib.sha256(raw).hexdigest()
                 assert pages[-1].is_closed()
 
+                navigation_started = asyncio.Event()
+
                 async def never_ready(route):
+                    navigation_started.set()
                     await route.fulfill(content_type="text/html", body=skeleton)
 
                 await context.unroute("**/*", serve)
@@ -187,10 +190,9 @@ def test_browser_waits_for_hydration_and_closes_pages(tmp_path):
                 assert pages[-1].is_closed()
                 assert not (config.raw_dir / "IKEA-US-002.html").exists()
 
+                navigation_started.clear()
                 task = asyncio.create_task(download.download_page(context, missing, config))
-                async with asyncio.timeout(5):
-                    while len(pages) < 3:
-                        await asyncio.sleep(0.01)
+                await asyncio.wait_for(navigation_started.wait(), timeout=5)
                 task.cancel()
                 with pytest.raises(asyncio.CancelledError):
                     await task
