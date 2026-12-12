@@ -1,8 +1,9 @@
 """Discover and deduplicate IKEA customer-service URLs."""
+
 import asyncio
 import json
-from urllib.parse import urljoin, urlsplit, urlunsplit
 from pathlib import PurePosixPath
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
 from firecrawl import Firecrawl
@@ -46,14 +47,21 @@ def discover(config: DatasetConfig) -> list[dict]:
     links = [{"url": config.base_url, "source": "seed"}]
     for query in config.map_queries:
         result = client.map(
-            config.base_url, search=query, limit=config.map_limit,
-            sitemap="include", include_subdomains=False, ignore_query_parameters=True,
+            config.base_url,
+            search=query,
+            limit=config.map_limit,
+            sitemap="include",
+            include_subdomains=False,
+            ignore_query_parameters=True,
         )
-        links.extend({
-            **link.model_dump(mode="json"),
-            "source": "firecrawl",
-            "discovery_query": query,
-        } for link in result.links)
+        links.extend(
+            {
+                **link.model_dump(mode="json"),
+                "source": "firecrawl",
+                "discovery_query": query,
+            }
+            for link in result.links
+        )
     return links
 
 
@@ -67,8 +75,14 @@ def extract_links(html: bytes, parent_url: str, base_url: str) -> list[dict]:
     for anchor in main.select("a[href]"):
         url = normalize_url(urljoin(parent_url, anchor["href"]), base_url)
         if url is not None:
-            links.append({"url": url, "title": anchor.get_text(" ", strip=True),
-                          "source": "nested_link", "parent_url": parent_url})
+            links.append(
+                {
+                    "url": url,
+                    "title": anchor.get_text(" ", strip=True),
+                    "source": "nested_link",
+                    "parent_url": parent_url,
+                }
+            )
     return links
 
 
@@ -94,7 +108,7 @@ async def crawl(config: DatasetConfig, *, refresh_map: bool = False) -> list[dic
     if not rows or refresh_map:
         seeds = discover(config)
         merged = merge_sources(rows, seeds, config.base_url)
-        rows = merged[:max(config.max_sources, len(rows))]
+        rows = merged[: max(config.max_sources, len(rows))]
     else:
         rows = merge_sources(rows, [], config.base_url)
 
@@ -121,8 +135,8 @@ async def crawl(config: DatasetConfig, *, refresh_map: bool = False) -> list[dic
                 visited.add(link["url"])
                 links.append({**link, "parent_document_id": doc_id, "depth": depth + 1})
 
-        merged = merge_sources(rows, links, config.base_url)[:config.max_sources]
-        frontier = merged[len(rows):]
+        merged = merge_sources(rows, links, config.base_url)[: config.max_sources]
+        frontier = merged[len(rows) :]
         rows = merged
 
     save_sources(config, rows)

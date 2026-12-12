@@ -1,9 +1,10 @@
 """Acquire rendered HTML concurrently with Playwright."""
+
 import argparse
 import asyncio
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from playwright.async_api import Browser, async_playwright
 
@@ -39,9 +40,12 @@ async def download_page(browser: Browser, source: dict, config: DatasetConfig) -
         doc_id = source["document_id"]
         (config.raw_dir / f"{doc_id}.html").write_bytes(data)
         record = {
-            **source, "final_url": page.url, "http_status": response.status,
-            "retrieved_at": datetime.now(timezone.utc).isoformat(),
-            "rendered": True, "sha256": hashlib.sha256(data).hexdigest(),
+            **source,
+            "final_url": page.url,
+            "http_status": response.status,
+            "retrieved_at": datetime.now(UTC).isoformat(),
+            "rendered": True,
+            "sha256": hashlib.sha256(data).hexdigest(),
         }
         (config.raw_dir / f"{doc_id}.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
         print(f"Downloaded {doc_id}")
@@ -60,7 +64,7 @@ async def download_sources(config: DatasetConfig, sources: list[dict], *, force:
         try:
             # A batch is a simple concurrency bound; do not start another batch after an error.
             for offset in range(0, len(pending), config.max_concurrency):
-                batch = pending[offset:offset + config.max_concurrency]
+                batch = pending[offset : offset + config.max_concurrency]
                 results = await asyncio.gather(
                     *(download_page(browser, source, config) for source in batch),
                     return_exceptions=True,
@@ -81,7 +85,7 @@ def main() -> None:
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
     config = DatasetConfig()
-    sources = [s for s in read_sources(config) if not args.id or s["document_id"] == args.id][:args.limit]
+    sources = [s for s in read_sources(config) if not args.id or s["document_id"] == args.id][: args.limit]
     asyncio.run(download_sources(config, sources, force=args.force))
 
 
