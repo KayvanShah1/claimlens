@@ -12,12 +12,13 @@ Built for the [Grounded or not assessment](docs/brief.md).
 flowchart LR
     A[IKEA US customer-service pages] --> B[Reference dataset preparation]
     B --> C[Reference Markdown]
-    C --> D[Claim-level checker - planned]
+    C --> I[Section-aware index]
+    I --> D[Claim-level checker - planned]
     E[AI-generated answer] --> D
     D --> F[Per-claim verdicts]
 ```
 
-The dataset pipeline is implemented. The claim checker, evaluation examples and checker tests are the next stage.
+Dataset preparation and reference indexing are implemented. Claim extraction and groundedness verification are the next stage.
 
 ## Reference dataset
 
@@ -31,10 +32,18 @@ uv run --package dataset ikea-pipeline
 
 Set `FIRECRAWL_API_KEY` in the root `.env` when discovering new seed URLs. An existing manifest can be reused, or an existing HTML archive can be converted offline. See the [dataset quick start](dataset/README.md) for acquisition commands and [dataset architecture](docs/dataset.md) for implementation, configuration and limitations.
 
+## Reference indexing
+
+```bash
+uv run claimlens-index
+```
+
+The first run downloads the local BGE embedding model and tokenizer. See [indexing and retrieval](docs/indexing.md) for configuration and architecture.
+
 ## Project structure
 
 ```text
-src/claimlens/    # Claim checker (planned)
+src/claimlens/    # Reference indexing and planned checker
 dataset/          # Reference dataset acquisition and conversion
 cl_utils/         # Shared settings, logging and operation timing
 scripts/          # Environment setup

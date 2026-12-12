@@ -7,13 +7,23 @@ authors = [
     { name = "Kayvan Shah", email = "59110083+KayvanShah1@users.noreply.github.com" },
 ]
 requires-python = ">=3.14"
-dependencies = ["pydantic", "pydantic-settings", "rich", "cl_utils"]
+dependencies = [
+    "pydantic",
+    "pydantic-settings",
+    "rich",
+    "cl_utils",
+    "llama-index-core>=0.14,<0.15",
+    "fastembed>=0.9,<0.10",
+    "lancedb>=0.42,<0.43",
+    "tokenizers",
+]
 
 [dependency-groups]
 dev = ["ipykernel>=7.1.0", "pytest>=9.0.0", "ruff>=0.14.9"]
 
 [project.scripts]
 claimlens = "claimlens:main"
+claimlens-index = "claimlens.indexing.pipeline:main"
 
 [build-system]
 requires = ["uv_build>=0.13.12,<0.14.0"]
