@@ -42,3 +42,9 @@ Build a small checker: give it a reference document and an AI answer, and it say
 - Can we follow it?
 - Did you check your own work?
 - Can you tell us what you'd do differently?
+
+## Inspiration (optional)
+You’d be working on **frty2**. Your part: the AI behind Assure's pass-or-fail checks on a video call, Academy's tutor and WAWM's assistants. If looking at it gives you an idea, bring it into your submission as a note, a sketch or a working prototype. We’ll read it.
+
+Take a look at [frty2 ↗](https://frty2.ai/)
+> Someone on the team reads every submission.
