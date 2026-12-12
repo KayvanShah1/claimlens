@@ -4,6 +4,7 @@ requires-python = ">=3.14"
 
 [manifest]
 members = [
+    "cl-utils",
     "claimlens",
     "dataset",
 ]
@@ -354,10 +355,28 @@ wheels = [
 ]
 
 [[package]]
+name = "cl-utils"
+version = "0.1.0"
+source = { editable = "cl_utils" }
+dependencies = [
+    { name = "pydantic" },
+    { name = "pydantic-settings" },
+    { name = "rich" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "pydantic" },
+    { name = "pydantic-settings" },
+    { name = "rich" },
+]
+
+[[package]]
 name = "claimlens"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "cl-utils" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "rich" },
@@ -372,6 +391,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cl-utils", editable = "cl_utils" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "rich" },
@@ -408,6 +428,7 @@ version = "0.1.0"
 source = { editable = "dataset" }
 dependencies = [
     { name = "beautifulsoup4" },
+    { name = "cl-utils" },
     { name = "firecrawl-py" },
     { name = "markdownify" },
     { name = "playwright" },
@@ -418,6 +439,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "beautifulsoup4" },
+    { name = "cl-utils", editable = "cl_utils" },
     { name = "firecrawl-py", specifier = ">=4,<5" },
     { name = "markdownify" },
     { name = "playwright" },

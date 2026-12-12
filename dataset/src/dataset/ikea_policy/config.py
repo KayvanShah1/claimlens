@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from pydantic import Field, SecretStr
 from cl_utils.settings import PROJECT_ROOT, BaseProjectSettings
+from pydantic import Field, SecretStr
 
 
 class DatasetConfig(BaseProjectSettings):
@@ -41,8 +41,10 @@ class DatasetConfig(BaseProjectSettings):
 
 
 if __name__ == "__main__":
+    from cl_utils.logger import get_logger
     from rich.pretty import pretty_repr
 
+    logger = get_logger("dataset.config")
     settings = DatasetConfig()
-    print(f"Project Root Detected: {settings.project_root}")
-    print(pretty_repr(settings.model_dump()))
+    logger.info(f"Project Root Detected: {settings.project_root}")
+    logger.info(pretty_repr(settings.model_dump(exclude={"firecrawl_api_key"})))
