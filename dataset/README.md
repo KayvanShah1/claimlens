@@ -13,6 +13,17 @@ uv run --package dataset ikea-pipeline
 
 An existing manifest is the seed frontier; otherwise Firecrawl Map generates it. The crawler preserves source IDs, follows in-scope links breadth-first and reuses existing HTML/metadata pairs. Use `--refresh-map` to refresh Firecrawl discovery. Defaults: depth 3 beyond the seed frontier, up to 300 sources, five concurrent browser pages.
 
+Playwright settings can be overridden in the root `.env`:
+
+```dotenv
+HEADLESS=true
+MAX_CONCURRENCY=5
+REQUEST_DELAY=1.5
+TIMEOUT_MS=60000
+```
+
+Set `HEADLESS=false` to inspect the browser during acquisition. Chromium installation remains a separate setup step.
+
 ## Existing data
 
 [Original collection and acquisition scripts (Google Drive)](https://drive.google.com/drive/u/2/folders/1ZRXMbCkr-AECFOeJipx8jm6umPFjafiP)

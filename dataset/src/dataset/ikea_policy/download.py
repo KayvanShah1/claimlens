@@ -66,7 +66,7 @@ async def download_sources(config: DatasetConfig, sources: list[SourceRecord], *
         return
 
     async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch()
+        browser = await playwright.chromium.launch(headless=config.headless)
         try:
             # A batch is a simple concurrency bound; do not start another batch after an error.
             for offset in range(0, len(pending), config.max_concurrency):

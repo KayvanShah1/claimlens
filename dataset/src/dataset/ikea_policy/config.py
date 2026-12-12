@@ -30,6 +30,7 @@ class DatasetConfig(BaseProjectSettings):
     max_sources: int = Field(default=300, ge=1)
 
     # Playwright acquisition
+    headless: bool = True
     max_concurrency: int = Field(default=5, ge=1)
     request_delay: float = Field(default=1.5, ge=1)
     timeout_ms: int = 60_000
