@@ -36,3 +36,8 @@ quote-style = "double"
 [tool.ruff.lint.pycodestyle]
 # Keep pycodestyle aligned with the formatter's line length.
 max-line-length = 120
+
+# Pytest configuration shared by workspace packages
+[tool.pytest.ini_options]
+testpaths = ["dataset/tests", "tests"]
+addopts = "-ra"
