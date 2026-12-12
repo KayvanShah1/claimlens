@@ -1,12 +1,12 @@
 import hashlib
 from collections.abc import Callable
 
-from cl_utils import get_logger
 from llama_index.core import Document
 from llama_index.core.node_parser import MarkdownNodeParser, SentenceSplitter
 from pydantic import TypeAdapter
 from tokenizers import Tokenizer
 
+from cl_utils import get_logger
 from claimlens.settings import EMBEDDING_MODEL, IndexSettings
 
 from .models import ChunkRecord, ReferenceDocument

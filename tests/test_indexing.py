@@ -20,13 +20,13 @@ def fixture_corpus(tmp_path):
         file = f"markdown/{doc_id}.md"
         (config.dataset_dir / file).write_text(text, encoding="utf-8")
         records.append(
-            dict(
-                document_id=doc_id,
-                canonical_document_id=doc_id,
-                file=file,
-                url=f"https://example.com/{doc_id}",
-                sha256=hashlib.sha256(text.encode()).hexdigest(),
-            )
+            {
+                "document_id": doc_id,
+                "canonical_document_id": doc_id,
+                "file": file,
+                "url": f"https://example.com/{doc_id}",
+                "sha256": hashlib.sha256(text.encode()).hexdigest(),
+            }
         )
     records.append({**records[0], "document_id": "003", "url": "https://example.com/003"})
     config.documents_path.write_text(json.dumps(records), encoding="utf-8")

@@ -30,8 +30,9 @@ class IndexSettings(BaseProjectSettings):
 
 
 if __name__ == "__main__":
-    from cl_utils import get_logger
     from rich.pretty import pretty_repr
+
+    from cl_utils import get_logger
 
     logger = get_logger("claimlens.settings")
     logger.info(pretty_repr(IndexSettings().model_dump()))

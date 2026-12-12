@@ -1,5 +1,4 @@
 from cl_utils import OperationLogContext, get_logger
-
 from claimlens.settings import IndexSettings
 
 from .chunking import load_chunks, model_tokenizer

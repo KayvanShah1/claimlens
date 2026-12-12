@@ -1,8 +1,8 @@
 import lancedb
-from cl_utils import get_logger
 from fastembed import TextEmbedding
 from lancedb.rerankers import RRFReranker
 
+from cl_utils import get_logger
 from claimlens.settings import EMBEDDING_MODEL, IndexSettings
 
 from .chunking import read_manifest
