@@ -32,3 +32,9 @@ data/ikea_policy/             # git-ignored
   markdown/                   # cleaned Markdown
   ikea_us_raw_rendered.zip    # optional existing archive
 ```
+
+Inspect the detected workspace, resolved settings and relative paths:
+
+```bash
+uv run --package dataset python -m dataset.ikea_policy.config
+```

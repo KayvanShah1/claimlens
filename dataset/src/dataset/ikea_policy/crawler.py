@@ -6,7 +6,6 @@ from urllib.parse import urlsplit, urlunsplit
 from firecrawl import Firecrawl
 
 from .config import DatasetConfig
-from .paths import SOURCES, initialize
 
 
 def normalize_url(url: str, base_url: str) -> str | None:
@@ -58,11 +57,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args()
     config = DatasetConfig()
-    initialize()
-    rows = json.loads(SOURCES.read_text(encoding="utf-8")) if SOURCES.exists() else []
+    rows = json.loads(config.sources_path.read_text(encoding="utf-8")) if config.sources_path.exists() else []
     rows = merge_sources(rows, discover(config), config.base_url)
-    SOURCES.write_text(json.dumps(rows, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"{len(rows)} sources: {SOURCES}")
+    config.sources_path.write_text(json.dumps(rows, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"{len(rows)} sources: {config.sources_path}")
 
 
 if __name__ == "__main__":

@@ -9,7 +9,6 @@ from playwright.sync_api import Page, sync_playwright
 
 from .config import DatasetConfig
 from .crawler import normalize_url
-from .paths import RAW_DIR, SOURCES, initialize
 
 
 def download_page(page: Page, source: dict, config: DatasetConfig) -> None:
@@ -31,13 +30,13 @@ def download_page(page: Page, source: dict, config: DatasetConfig) -> None:
 
     data = page.content().encode("utf-8")
     doc_id = source["document_id"]
-    (RAW_DIR / f"{doc_id}.html").write_bytes(data)
+    (config.raw_dir / f"{doc_id}.html").write_bytes(data)
     record = {
         **source, "final_url": page.url, "http_status": response.status,
         "retrieved_at": datetime.now(timezone.utc).isoformat(),
         "rendered": True, "sha256": hashlib.sha256(data).hexdigest(),
     }
-    (RAW_DIR / f"{doc_id}.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
+    (config.raw_dir / f"{doc_id}.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
 
 
 def main() -> None:
@@ -47,15 +46,14 @@ def main() -> None:
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
     config = DatasetConfig()
-    initialize()
-    sources = json.loads(SOURCES.read_text(encoding="utf-8"))
+    sources = json.loads(config.sources_path.read_text(encoding="utf-8"))
     sources = [s for s in sources if not args.id or s["document_id"] == args.id][:args.limit]
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page()
         for source in sources:
             doc_id = source["document_id"]
-            if not args.force and (RAW_DIR / f"{doc_id}.html").exists() and (RAW_DIR / f"{doc_id}.json").exists():
+            if not args.force and (config.raw_dir / f"{doc_id}.html").exists() and (config.raw_dir / f"{doc_id}.json").exists():
                 continue
             sleep(config.request_delay)
             download_page(page, source, config)

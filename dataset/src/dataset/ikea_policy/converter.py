@@ -7,7 +7,7 @@ from zipfile import ZipFile
 from markdownify import markdownify
 
 from .boilerplate import policy_body
-from .paths import MARKDOWN_DIR, RAW_DIR, initialize
+from .config import DatasetConfig
 
 
 def convert_html(html: bytes | str) -> str:
@@ -15,14 +15,14 @@ def convert_html(html: bytes | str) -> str:
     return re.sub(r"\n{3,}", "\n\n", text).strip() + "\n"
 
 
-def html_entries(archive: Path | None):
+def html_entries(archive: Path | None, raw_dir: Path):
     if archive:
         with ZipFile(archive) as zf:
             for name in zf.namelist():
                 if name.endswith(".html"):
                     yield Path(name).stem, zf.read(name)
     else:
-        for path in sorted(RAW_DIR.glob("*.html")):
+        for path in sorted(raw_dir.glob("*.html")):
             yield path.stem, path.read_bytes()
 
 
@@ -31,14 +31,14 @@ def main() -> None:
     parser.add_argument("--archive", type=Path, help="Existing rendered HTML ZIP")
     parser.add_argument("--id", help="Convert one document")
     args = parser.parse_args()
-    initialize()
+    config = DatasetConfig()
     count = 0
-    for doc_id, html in html_entries(args.archive):
+    for doc_id, html in html_entries(args.archive, config.raw_dir):
         if args.id and args.id != doc_id:
             continue
-        (MARKDOWN_DIR / f"{doc_id}.md").write_text(convert_html(html), encoding="utf-8")
+        (config.markdown_dir / f"{doc_id}.md").write_text(convert_html(html), encoding="utf-8")
         count += 1
-    print(f"Converted {count} documents: {MARKDOWN_DIR}")
+    print(f"Converted {count} documents: {config.markdown_dir}")
 
 
 if __name__ == "__main__":
