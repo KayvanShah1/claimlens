@@ -29,7 +29,7 @@ uv run --package dataset playwright install chromium
 uv run --package dataset ikea-pipeline
 ```
 
-Set `FIRECRAWL_API_KEY` in the root `.env` when discovering new seed URLs. An existing manifest can be reused, or an existing HTML archive can be converted offline. See the dataset documentation for setup, architecture, configuration and limitations.
+Set `FIRECRAWL_API_KEY` in the root `.env` when discovering new seed URLs. An existing manifest can be reused, or an existing HTML archive can be converted offline. See the [dataset quick start](dataset/README.md) for acquisition commands and [dataset architecture](docs/dataset.md) for implementation, configuration and limitations.
 
 ## Project structure
 
@@ -38,7 +38,7 @@ src/claimlens/    # Claim checker (planned)
 dataset/          # Reference dataset acquisition and conversion
 cl_utils/         # Shared settings, logging and operation timing
 scripts/          # Environment setup
-docs/             # Original assessment brief
+docs/             # Assessment brief and technical documentation
 ```
 
 ## Tests
