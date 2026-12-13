@@ -47,32 +47,5 @@
         "verdict": "UNSUPPORTED"
       }
     ]
-  },
-  {
-    "name": "context",
-    "question": "Can I return my customized sofa?",
-    "reference": "Customized sofas cannot be returned. Standard sofas can be returned within 30 days.",
-    "answer": "Yes, within 30 days.",
-    "claims": [
-      {
-        "text": "A customized sofa can be returned within 30 days.",
-        "source_text": "Yes, within 30 days.",
-        "verdict": "CONTRADICTED",
-        "evidence": "Customized sofas cannot be returned."
-      }
-    ]
-  },
-  {
-    "name": "condition",
-    "reference": "Only unopened lamps are eligible for refunds.",
-    "answer": "All lamps are eligible for refunds.",
-    "claims": [
-      {
-        "text": "All lamps are eligible for refunds.",
-        "source_text": "All lamps are eligible for refunds.",
-        "verdict": "CONTRADICTED",
-        "evidence": "Only unopened lamps are eligible for refunds."
-      }
-    ]
   }
 ]

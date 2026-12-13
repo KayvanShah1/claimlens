@@ -10,7 +10,7 @@
         "text": "Eligible new and unopened products can be returned within 365 days with proof of purchase for a full refund.",
         "source_text": "Eligible new and unopened products can be returned within 365 days with proof of purchase for a full refund.",
         "verdict": "SUPPORTED",
-        "evidence": "products within 365 days, together with your proof of purchase, for a full refund."
+        "evidence": "If you’re not totally satisfied with your IKEA purchase you can return\u00a0new and unopened\u00a0products within 365 days, together with your proof of purchase, for a full refund."
       }
     ]
   },
@@ -18,12 +18,12 @@
     "name": "opened_return_window",
     "document_id": "IKEA-US-010",
     "document_sha256": "5d13377fa0e7eda48150b6f09ee89005cfe835f5cffa4975a2c40fc264a52479",
-    "question": "Can I return an opened product?",
-    "answer": "Open products can be returned within 180 days with proof of purchase for a full refund.",
+    "question": "How long do I have to return an eligible opened product?",
+    "answer": "Eligible open products can be returned within 180 days with proof of purchase for a full refund.",
     "claims": [
       {
-        "text": "Open products can be returned within 180 days with proof of purchase for a full refund.",
-        "source_text": "Open products can be returned within 180 days with proof of purchase for a full refund.",
+        "text": "Eligible open products can be returned within 180 days with proof of purchase for a full refund.",
+        "source_text": "Eligible open products can be returned within 180 days with proof of purchase for a full refund.",
         "verdict": "SUPPORTED",
         "evidence": "You may also return open products within 180 days, with your proof of purchase, for a full refund."
       }
@@ -127,6 +127,125 @@
         "source_text": "Refunds typically process to the original method of payment within 5-7 business days.",
         "verdict": "SUPPORTED",
         "evidence": "Refunds typically process to the original method of payment within 5-7 business days."
+      }
+    ]
+  },
+  {
+    "name": "digital_gift_cards",
+    "document_id": "IKEA-US-174",
+    "document_sha256": "7e3821a58937443a2512d377544192e0eef3fb8343a4930d4828e0b10eda8cb2",
+    "question": "Do IKEA digital gift cards expire, and can I reload one?",
+    "answer": "IKEA digital gift cards do not expire. You can reload an IKEA digital gift card with more money.",
+    "claims": [
+      {
+        "text": "IKEA digital gift cards do not expire.",
+        "source_text": "IKEA digital gift cards do not expire.",
+        "verdict": "SUPPORTED",
+        "evidence": "Physical and Digital Gift Cards and Merchandise Return Cards do not expire."
+      },
+      {
+        "text": "You can reload an IKEA digital gift card with more money.",
+        "source_text": "You can reload an IKEA digital gift card with more money.",
+        "verdict": "CONTRADICTED",
+        "evidence": "The Cards may not be reloaded with additional value."
+      }
+    ]
+  },
+  {
+    "name": "assembly_service",
+    "document_id": "IKEA-US-108",
+    "document_sha256": "530e93ecde9468c6ce867929cb6d40f162bbed777306670b7a8403dc8942bb00",
+    "question": "Will Taskrabbit take away the packaging and remind me about my appointment?",
+    "answer": "Taskrabbit assembly includes removal of packaging waste. Taskrabbit sends a text reminder two hours before the assembly appointment.",
+    "claims": [
+      {
+        "text": "Taskrabbit assembly includes removal of packaging waste.",
+        "source_text": "Taskrabbit assembly includes removal of packaging waste.",
+        "verdict": "CONTRADICTED",
+        "evidence": "Assembly does not include the removal of packaging waste or disposal."
+      },
+      {
+        "text": "Taskrabbit sends a text reminder two hours before the assembly appointment.",
+        "source_text": "Taskrabbit sends a text reminder two hours before the assembly appointment.",
+        "verdict": "UNSUPPORTED"
+      }
+    ]
+  },
+  {
+    "name": "afterpay_schedule",
+    "document_id": "IKEA-US-154",
+    "document_sha256": "f48a53127804ddc6673411734e9cb05fe996e4171651f520fbb4f9a186c522ae",
+    "question": "When does Afterpay charge me, and will I get reminders?",
+    "answer": "Afterpay takes the first payment when you place the order and charges the remaining three payments weekly. Afterpay sends a text reminder the day before each payment.",
+    "claims": [
+      {
+        "text": "Afterpay takes the first payment when you place the order.",
+        "source_text": "Afterpay takes the first payment when you place the order",
+        "verdict": "SUPPORTED",
+        "evidence": "The first payment is taken when the order is placed and the remaining three are automatically processed every two weeks."
+      },
+      {
+        "text": "Afterpay charges the remaining three payments weekly.",
+        "source_text": "charges the remaining three payments weekly.",
+        "verdict": "CONTRADICTED",
+        "evidence": "The first payment is taken when the order is placed and the remaining three are automatically processed every two weeks."
+      },
+      {
+        "text": "Afterpay sends a text reminder the day before each payment.",
+        "source_text": "Afterpay sends a text reminder the day before each payment.",
+        "verdict": "UNSUPPORTED"
+      }
+    ]
+  },
+  {
+    "name": "cancellation_after_shipment",
+    "document_id": "IKEA-US-135",
+    "document_sha256": "23fdec8350011725f6899ace65aeecdac51cefa5889472d7b440280a07061e2c",
+    "question": "What gets refunded if I cancel my order after it ships, and how soon?",
+    "answer": "IKEA refunds the shipping fees if you cancel after shipment. It refunds the product price too. The refund is issued within 24 hours of cancellation.",
+    "claims": [
+      {
+        "text": "IKEA refunds the shipping fees if you cancel after shipment.",
+        "source_text": "IKEA refunds the shipping fees if you cancel after shipment.",
+        "verdict": "CONTRADICTED",
+        "evidence": "If an order is cancelled after it has been shipped, IKEA will refund the amount of the product but will not refund the shipping fees."
+      },
+      {
+        "text": "IKEA refunds the product price if you cancel after shipment.",
+        "source_text": "It refunds the product price too.",
+        "verdict": "SUPPORTED",
+        "evidence": "If an order is cancelled after it has been shipped, IKEA will refund the amount of the product but will not refund the shipping fees."
+      },
+      {
+        "text": "IKEA issues the refund within 24 hours of cancellation for orders cancelled after shipment.",
+        "source_text": "The refund is issued within 24 hours of cancellation.",
+        "verdict": "UNSUPPORTED"
+      }
+    ]
+  },
+  {
+    "name": "store_mobility_aids",
+    "document_id": "IKEA-US-011",
+    "document_sha256": "d446c110637147c5ac6ff34b6f2c7de76cc26bd84883eddf8d1e1ffbbcf1336f",
+    "question": "What mobility aids can I get at an IKEA store? Can I book one ahead of time?",
+    "answer": "You can reserve a manual wheelchair online before your visit. IKEA stores provide free manual wheelchairs at the entrance. They also provide motorized scooters.",
+    "claims": [
+      {
+        "text": "Customers can reserve a manual wheelchair online before visiting an IKEA store.",
+        "source_text": "You can reserve a manual wheelchair online before your visit.",
+        "verdict": "UNSUPPORTED"
+      },
+      {
+        "text": "IKEA stores provide free manual wheelchairs at the entrance.",
+        "source_text": "IKEA stores provide free manual wheelchairs at the entrance.",
+        "verdict": "SUPPORTED",
+        "evidence": "All IKEA store locations provide complimentary manual wheelchairs inside the store entrance."
+      },
+      {
+        "text": "IKEA stores provide motorized scooters.",
+        "source_text": "They also provide motorized scooters.",
+        "verdict": "CONTRADICTED",
+        "evidence": "Since the safety of all our customers is a priority, IKEA has chosen not to furnish motorized scooters in our stores."
       }
     ]
   }
