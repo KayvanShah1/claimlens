@@ -4,8 +4,7 @@ from collections.abc import Callable
 from cl_utils import get_logger
 from claimlens.reference.chunking import chunk_document
 from claimlens.reference.models import ChunkRecord, read_manifest
-
-from ..config import DatasetConfig
+from dataset.ikea_policy.config import DatasetConfig
 
 logger = get_logger(__name__)
 

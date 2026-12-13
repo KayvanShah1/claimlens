@@ -1,6 +1,6 @@
 from bs4 import BeautifulSoup, Tag
 
-from ..config import HTMLConfig
+from dataset.ikea_policy.config import HTMLConfig
 
 
 def policy_body(html: bytes | str, config: HTMLConfig | None = None) -> Tag:

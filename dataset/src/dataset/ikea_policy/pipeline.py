@@ -3,11 +3,10 @@ import asyncio
 from pathlib import Path
 
 from cl_utils import OperationLogContext, get_logger
-
-from .acquisition.converter import convert_documents
-from .acquisition.crawler import crawl
-from .config import DatasetConfig
-from .indexing.index import build_index
+from dataset.ikea_policy.acquisition.converter import convert_documents
+from dataset.ikea_policy.acquisition.crawler import crawl
+from dataset.ikea_policy.config import DatasetConfig
+from dataset.ikea_policy.indexing.index import build_index
 
 logger = get_logger(__name__)
 

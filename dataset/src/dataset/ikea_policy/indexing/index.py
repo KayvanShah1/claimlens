@@ -6,11 +6,10 @@ from cl_utils import OperationLogContext, get_logger
 from claimlens.reference.chunking import model_tokenizer
 from claimlens.reference.embeddings import embedding_model
 from claimlens.reference.models import ChunkRecord
-
-from ..config import DatasetConfig
-from .chunking import load_chunks
-from .embeddings import embed_chunks
-from .models import indexed_chunk_schema
+from dataset.ikea_policy.config import DatasetConfig
+from dataset.ikea_policy.indexing.chunking import load_chunks
+from dataset.ikea_policy.indexing.embeddings import embed_chunks
+from dataset.ikea_policy.indexing.models import indexed_chunk_schema
 
 logger = get_logger(__name__)
 

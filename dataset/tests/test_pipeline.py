@@ -9,7 +9,7 @@ from dataset.ikea_policy.config import DatasetConfig
 
 @pytest.mark.parametrize("mode", ["full", "archive", "refresh", "index"])
 def test_pipeline_modes(tmp_path, monkeypatch, mode):
-    config = DatasetConfig(project_root=tmp_path, _env_file=None)
+    config = DatasetConfig(project_root=tmp_path, _env_file=None, firecrawl_api_key="test-key")
     calls = []
     archive = Path("local.zip") if mode == "archive" else None
 

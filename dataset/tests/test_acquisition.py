@@ -9,7 +9,7 @@ from dataset.ikea_policy.config import DatasetConfig
 
 
 def test_source_deduplication(tmp_path):
-    config = DatasetConfig(project_root=tmp_path, _env_file=None)
+    config = DatasetConfig(project_root=tmp_path, _env_file=None, firecrawl_api_key="test-key")
     base = config.base_url
     original = {"document_id": "IKEA-US-002", "url": base + "faq/", "category": "General"}
     config.sources_path.write_text(json.dumps([original]), encoding="utf-8")
@@ -30,7 +30,7 @@ def test_source_deduplication(tmp_path):
 
 
 def test_bfs_skips_visited_links(tmp_path, monkeypatch):
-    config = DatasetConfig(project_root=tmp_path, _env_file=None, max_depth=2)
+    config = DatasetConfig(project_root=tmp_path, _env_file=None, firecrawl_api_key="test-key", max_depth=2)
     base = config.base_url
     save_sources(config, [SourceRecord(document_id="IKEA-US-001", url=base)])
 
@@ -57,7 +57,7 @@ def test_bfs_skips_visited_links(tmp_path, monkeypatch):
 
 
 def test_conversion_preserves_faq_and_deduplicates(tmp_path):
-    config = DatasetConfig(project_root=tmp_path, _env_file=None)
+    config = DatasetConfig(project_root=tmp_path, _env_file=None, firecrawl_api_key="test-key")
     sources = [SourceRecord(document_id=f"IKEA-US-{i:03d}", url=f"{config.base_url}policy-{i}/") for i in range(1, 4)]
     save_sources(config, sources)
 

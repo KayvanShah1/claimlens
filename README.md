@@ -30,7 +30,7 @@ uv run --package dataset playwright install chromium
 uv run --package dataset ikea-pipeline
 ```
 
-Set `FIRECRAWL_API_KEY` in the root `.env` for new discovery. The single command acquires, converts, deduplicates, chunks, embeds and indexes the references. Existing valid snapshots are reused.
+Set `FIRECRAWL_API_KEY` in the root `.env`. The single command acquires, converts, deduplicates, chunks, embeds and indexes the references. Existing valid snapshots are reused.
 
 To rebuild only the reference index:
 

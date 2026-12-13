@@ -4,9 +4,8 @@ from collections.abc import Callable
 from huggingface_hub import hf_hub_download
 from tokenizers import Tokenizer
 
+from claimlens.reference.models import ChunkRecord, ReferenceDocument
 from claimlens.settings import ReferenceSettings
-
-from .models import ChunkRecord, ReferenceDocument
 
 
 def model_tokenizer(config: ReferenceSettings) -> Callable:

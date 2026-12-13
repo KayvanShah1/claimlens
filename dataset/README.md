@@ -14,7 +14,7 @@ flowchart LR
 
 ## Quick start
 
-From the repository root, set `FIRECRAWL_API_KEY` in `.env` for new discovery and run:
+From the repository root, set `FIRECRAWL_API_KEY` in `.env` and run. Pydantic requires a nonempty key when loading configuration for every pipeline mode.
 
 ```bash
 uv sync --all-packages

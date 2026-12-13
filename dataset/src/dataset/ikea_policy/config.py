@@ -28,7 +28,7 @@ class DatasetConfig(ReferenceSettings):
     html: HTMLConfig = Field(default_factory=HTMLConfig)
 
     # Firecrawl discovery
-    firecrawl_api_key: SecretStr | None = None
+    firecrawl_api_key: SecretStr = Field(min_length=1)
     base_url: str = "https://www.ikea.com/us/en/customer-service/"
     map_queries: tuple[str | None, ...] = (
         None,

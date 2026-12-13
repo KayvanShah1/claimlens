@@ -6,10 +6,10 @@ from datetime import UTC, datetime
 from cl_utils.logger import get_logger
 from playwright.async_api import BrowserContext, async_playwright
 
-from ..config import DatasetConfig
-from .converter import convert_html
-from .crawler import normalize_url
-from .models import DownloadMetadata, SourceRecord
+from dataset.ikea_policy.acquisition.converter import convert_html
+from dataset.ikea_policy.acquisition.crawler import normalize_url
+from dataset.ikea_policy.acquisition.models import DownloadMetadata, SourceRecord
+from dataset.ikea_policy.config import DatasetConfig
 
 logger = get_logger(__name__)
 

@@ -10,7 +10,7 @@ from claimlens.settings import ReferenceSettings
 
 
 def fixture_corpus(tmp_path):
-    config = DatasetConfig(project_root=tmp_path, _env_file=None)
+    config = DatasetConfig(project_root=tmp_path, _env_file=None, firecrawl_api_key="test-key")
     markdown_dir = config.dataset_dir / "markdown"
     markdown_dir.mkdir(parents=True, exist_ok=True)
     docs = {
@@ -67,7 +67,7 @@ def test_hybrid_retrieval_stays_in_reference(tmp_path):
 
 
 def test_model_paths_use_shared_settings(tmp_path):
-    config = DatasetConfig(project_root=tmp_path, _env_file=None)
+    config = DatasetConfig(project_root=tmp_path, _env_file=None, firecrawl_api_key="test-key")
     assert config.models_dir == tmp_path / "data" / "models"
     assert config.models_dir.is_dir()
 
@@ -76,7 +76,7 @@ def test_model_paths_use_shared_settings(tmp_path):
     assert config.nltk_dir == config.models_dir / "nltk"
 
     custom = tmp_path / "model_cache"
-    config = DatasetConfig(project_root=tmp_path, models_dir=custom, _env_file=None)
+    config = DatasetConfig(project_root=tmp_path, models_dir=custom, _env_file=None, firecrawl_api_key="test-key")
     assert config.models_dir == custom
     assert custom.is_dir()
 
@@ -89,7 +89,7 @@ def test_nested_environment_settings(tmp_path, monkeypatch):
     monkeypatch.setenv("EMBEDDING__BATCH_SIZE", "4")
     monkeypatch.setenv("INDEX__TABLE_NAME", "custom_chunks")
     monkeypatch.setenv("RETRIEVAL__TOP_K", "3")
-    config = DatasetConfig(project_root=tmp_path, _env_file=None)
+    config = DatasetConfig(project_root=tmp_path, _env_file=None, firecrawl_api_key="test-key")
     runtime = ReferenceSettings(project_root=tmp_path, _env_file=None)
     assert config.chunking.size == 128
     assert config.chunking.overlap == 16

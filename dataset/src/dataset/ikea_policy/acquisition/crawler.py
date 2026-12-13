@@ -7,8 +7,8 @@ from cl_utils.logger import get_logger
 from firecrawl import Firecrawl
 from pydantic import TypeAdapter
 
-from ..config import DatasetConfig
-from .models import DiscoveredLink, SourceRecord
+from dataset.ikea_policy.acquisition.models import DiscoveredLink, SourceRecord
+from dataset.ikea_policy.config import DatasetConfig
 
 logger = get_logger(__name__)
 SOURCE_MANIFEST = TypeAdapter(list[SourceRecord])
@@ -48,8 +48,6 @@ def merge_sources(rows: list[SourceRecord], links: list[DiscoveredLink], base_ur
 
 def discover(config: DatasetConfig) -> list[DiscoveredLink]:
     """Seed the traversal using Firecrawl Map."""
-    if config.firecrawl_api_key is None:
-        raise ValueError("Set FIRECRAWL_API_KEY in .env")
     logger.info("Discovering seed URLs with Firecrawl Map")
     client = Firecrawl(api_key=config.firecrawl_api_key.get_secret_value())
     links = [DiscoveredLink(url=config.base_url, source="seed")]
@@ -115,7 +113,7 @@ async def crawl(
     The original manifest and mapped URLs form depth zero. Each subsequent
     frontier is collected from the preceding frontier's main-content links.
     """
-    from .download import download_sources
+    from dataset.ikea_policy.acquisition.download import download_sources
 
     rows = read_sources(config)
     if not rows or refresh_map:

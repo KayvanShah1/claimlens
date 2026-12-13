@@ -1,9 +1,8 @@
 from fastembed import TextEmbedding
 
 from claimlens.reference.models import ChunkRecord
-
-from ..config import DatasetConfig
-from .models import indexed_chunk_schema
+from dataset.ikea_policy.config import DatasetConfig
+from dataset.ikea_policy.indexing.models import indexed_chunk_schema
 
 
 def embed_chunks(config: DatasetConfig, chunks: list[ChunkRecord], model: TextEmbedding) -> list[dict]:

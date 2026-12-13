@@ -8,10 +8,10 @@ from cl_utils.logger import get_logger
 from markdownify import MarkdownConverter
 from pydantic import TypeAdapter
 
-from ..config import DatasetConfig, HTMLConfig
-from .boilerplate import policy_body
-from .crawler import read_sources
-from .models import DocumentRecord
+from dataset.ikea_policy.acquisition.boilerplate import policy_body
+from dataset.ikea_policy.acquisition.crawler import read_sources
+from dataset.ikea_policy.acquisition.models import DocumentRecord
+from dataset.ikea_policy.config import DatasetConfig, HTMLConfig
 
 logger = get_logger(__name__)
 
