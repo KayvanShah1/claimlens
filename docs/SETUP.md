@@ -12,12 +12,12 @@ uv run --package claimlens claimlens --examples --offline
 uv run --all-packages pytest
 ```
 
-The examples cover supported, unsupported and mixed answers. The CLI emits JSON; diagnostics are logged separately. Use `--help` for available arguments.
+The examples cover supported, unsupported and mixed answers. The CLI displays Rich tables by default; add `--json` to emit structured JSON. Diagnostics are logged separately. Use `--help` for available arguments.
 
 ## Custom references
 
 ```bash
-uv run --package claimlens claimlens --reference policy.txt --answer-file answer.txt --question "Can I return this item?" --offline
+uv run --package claimlens claimlens --reference examples/policy.txt --answer-file examples/answer.txt --question "What is your return and refund policy?" --offline
 ```
 
 Alternatively use `--answer` for inline text.
