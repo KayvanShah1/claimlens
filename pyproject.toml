@@ -17,10 +17,15 @@ dependencies = [
     "lancedb>=0.42,<0.43",
     "tokenizers",
     "huggingface-hub",
+    "openai",
+    "onnxruntime",
+    "numpy",
+    "nltk",
 ]
 
 [dependency-groups]
 dev = ["ipykernel>=7.1.0", "pytest>=9.0.0", "ruff>=0.14.9"]
+eval = ["deepeval", "scikit-learn"]
 
 [project.scripts]
 claimlens = "claimlens:main"
