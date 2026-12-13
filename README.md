@@ -172,6 +172,7 @@ failure analysis and reproduction commands.
 | [Technical decisions](docs/TECHNICAL_DECISIONS.md) | Design rationale and trade-offs |
 | [Sources](docs/SOURCES.md) | Reference provenance and dependencies |
 | [Documentation index](docs/README.md) | Further reading |
+| [GitHub Wiki](https://github.com/KayvanShah1/claimlens/wiki) | Detailed architecture, experiments and validation |
 
 ## Repository layout
 

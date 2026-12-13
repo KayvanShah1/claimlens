@@ -31,3 +31,5 @@ The local model is faster but sensitive to wording, qualifiers and evidence sele
 ## What to change next
 
 Improve atomic decomposition and condition carry-forward, then evaluate on unseen examples across multiple runs. Add reviewed ambiguous and missing-required-fact cases. For production, separately address policy versioning, privacy, monitoring, human review and calibration. See [evaluation](EVALUATION.md) for evidence behind these decisions.
+
+For implementation details, see [Architecture and System Design](https://github.com/KayvanShah1/claimlens/wiki/Architecture-and-System-Design) and [Claim Extraction and Groundedness Verification](https://github.com/KayvanShah1/claimlens/wiki/Claim-Extraction-and-Groundedness-Verification).

@@ -12,4 +12,6 @@ Start with the [project README](../README.md) and the [original assessment](brie
 | [Dataset package](../dataset/README.md) | Pipeline commands |
 | [Evaluation package](../evals/README.md) | Case schema and evaluator commands |
 
-The existing [validation reports](reports/README.md) preserve detailed experiment records. They are retained until their technical material can be migrated to the GitHub Wiki; the guides above are the submission-facing documentation.
+## GitHub Wiki
+
+The [ClaimLens Wiki](https://github.com/KayvanShah1/claimlens/wiki) covers architecture, reference preparation, retrieval, verification, component diagnostics, model comparisons and detailed evaluation results. The guides above are the submission-facing documentation.

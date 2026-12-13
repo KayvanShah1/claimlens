@@ -56,4 +56,4 @@ See the [dataset package README](../dataset/README.md) for acquisition and rebui
 
 The 300-source cap limits coverage. Informational pages are included, dynamic answers may be incomplete, and linked warranty PDFs are not ingested. Hash validation establishes snapshot identity rather than policy completeness or current validity. Keep acquired content local and verify permission before redistribution. Indexed evaluation requires the pinned reference hashes.
 
-For the recorded detailed integrity checks and configuration, see the [validation report](reports/data-preparation.md).
+For detailed integrity checks and acquisition design, see [Reference Data Preparation](https://github.com/KayvanShah1/claimlens/wiki/Reference-Data-Preparation). For indexing internals, see [Hybrid Retrieval and Evidence Selection](https://github.com/KayvanShah1/claimlens/wiki/Hybrid-Retrieval-and-Evidence-Selection).

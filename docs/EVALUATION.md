@@ -105,4 +105,4 @@ The sample is small, single-domain and development-informed. Exact text and aggr
 
 Hold reviewed claims and retrieved passages fixed, test extraction repeatedly, and add unseen independently verifiable restrictions and conditional claims before drawing conclusions about prompt changes. Add ambiguous examples and completeness checks separately.
 
-Detailed [evaluation](reports/evaluation.md), [ablation](reports/ablations.md) and [component](reports/components.md) records retain the per-case evidence and intermediate experiments pending Wiki migration.
+The Wiki contains [Detailed Evaluation Results](https://github.com/KayvanShah1/claimlens/wiki/Detailed-Evaluation-Results), [Experiments and Model Selection](https://github.com/KayvanShah1/claimlens/wiki/Experiments-and-Model-Selection) and [Component Validation and Diagnostics](https://github.com/KayvanShah1/claimlens/wiki/Component-Validation-and-Diagnostics) for per-case evidence and intermediate experiments.
