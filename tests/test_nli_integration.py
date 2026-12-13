@@ -5,6 +5,7 @@ import pytest
 from claimlens.examples import load_examples
 from claimlens.settings import CheckerSettings
 from claimlens.verification.checker import Checker
+from claimlens.verification.models import Verdict
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("CLAIMLENS_RUN_MODEL_TESTS") != "1",
@@ -19,11 +20,13 @@ def checker():
     instance.close()
 
 
-@pytest.mark.parametrize("example", load_examples()[:3], ids=lambda case: case.name)
+@pytest.mark.parametrize("example", load_examples(), ids=lambda case: case.name)
 def test_real_model_examples(checker, example):
     result = checker.check(example.reference, example.answer)
     assert [item.verdict for item in result.claims] == [item.verdict for item in example.claims]
-    assert result.groundedness == sum(item.verdict == "SUPPORTED" for item in example.claims) / len(example.claims)
+    assert result.groundedness == sum(item.verdict == Verdict.SUPPORTED for item in example.claims) / len(
+        example.claims
+    )
     assert result.model_dump()["ai_answer"] == example.answer
 
 
@@ -33,10 +36,12 @@ def test_indexed_evaluation_uses_document_evidence(checker):
     evaluate_case = pytest.importorskip("evals.evaluator").evaluate_case
     if not checker.settings.documents_path.exists():
         pytest.skip("Requires the existing IKEA dataset and index")
-    example = load_examples(IKEA_CASES_PATH)[0]
+    example = next(case for case in load_examples(IKEA_CASES_PATH) if case.name == "unopened_return_window")
     result = evaluate_case(checker, example)
     for report in (result.reviewed_claim_results, result.end_to_end):
         assert report.model_dump()["ai_answer"] == example.answer
-        chunk_ids = [chunk for item in report.claims for chunk in item.candidate_chunk_ids]
-        assert chunk_ids
-        assert all(chunk.startswith(f"{example.document_id}:") for chunk in chunk_ids)
+        (result_claim,) = report.claims
+        assert result_claim.verdict == example.claims[0].verdict
+        assert any(example.claims[0].evidence in item.text for item in result_claim.evidence)
+        assert all(chunk.startswith(f"{example.document_id}:") for chunk in result_claim.candidate_chunk_ids)
+        assert all(item.chunk_id in result_claim.candidate_chunk_ids for item in result_claim.evidence)

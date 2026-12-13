@@ -42,7 +42,16 @@ def evaluate_case(checker: Checker, example: Example, *, judge=None) -> CaseResu
     if judge is not None:
         from evals.judge import judge_claims, score_extraction
 
-        result.judge = judge_claims(judge, reference, gold.claims)
+        # Groq cannot independently judge its own verdicts. Still assess extraction quality.
+        if not checker.verify_with_groq:
+            if example.document_id is None:
+                result.judge = judge_claims(judge, reference, gold.claims)
+            else:
+                # Use the same scoped hybrid search as verification. Full policies can exceed the API limit.
+                result.judge = [
+                    judge_claims(judge, "\n\n".join(item.text for item in source(claim.text)), [claim])[0]
+                    for claim in gold.claims
+                ]
         result.extraction_judge = score_extraction(
             judge,
             example.question,

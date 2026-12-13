@@ -50,10 +50,10 @@ def verification_metrics(cases: list[CaseResult]) -> dict:
         metrics.update(
             judge_macro_f1=float(f1_score(expected, judged, average="macro", zero_division=0)),
             checker_judge_kappa=kappa if np.isfinite(kappa) else None,
-            extraction_geval_mean=mean(
-                case.extraction_judge["score"] for case in cases if case.extraction_judge is not None
-            ),
         )
+    scores = [case.extraction_judge["score"] for case in cases if case.extraction_judge is not None]
+    if scores:
+        metrics["extraction_geval_mean"] = mean(scores)
     return metrics
 
 

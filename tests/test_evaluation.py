@@ -3,7 +3,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from claimlens.verification.models import Claim
+from claimlens.settings import CheckerSettings
+from claimlens.verification.checker import Checker
+from claimlens.verification.models import Claim, ClaimExtractionResult, Evidence, Verdict
 
 
 def test_geval_with_installed_deepeval(monkeypatch):
@@ -45,22 +47,31 @@ def test_console_logs_preserve_json_stdout(capsys, monkeypatch):
             handler.close()
 
 
-def test_judge_recovers_source_whitespace_but_rejects_changed_words(monkeypatch):
-    monkeypatch.setenv("DEEPEVAL_TELEMETRY_OPT_OUT", "1")
-    judge_claims = pytest.importorskip("evals.judge").judge_claims
-    reference = "Unopened\u00a0products can be returned."
-    claim = Claim(claim_num=1, text="Unopened products can be returned.", source_text="Yes.", ambiguous=False)
+def test_verifier_rejects_changed_words_and_continues_with_original_passage():
+    other = Evidence(chunk_id="other", text="Bring your receipt.")
+    source = Evidence(chunk_id="policy", text="Unopened\u00a0products can be **returned**.")
+    first = Claim(claim_num=1, text="All products can be returned.", source_text="Yes.", ambiguous=False)
+    second = Claim(claim_num=2, text="Unopened products can be returned.", source_text="Yes.", ambiguous=False)
+    replies = iter([(1, first.text), (2, f'"{second.text}"')])
 
     class StaticJudge:
-        def __init__(self, excerpt):
-            self.excerpt = excerpt
-
         def generate(self, prompt, schema):
+            assert "source_text" not in prompt
+            number, excerpt = next(replies)
             return schema.model_validate(
-                {"verdicts": [{"claim_num": 1, "verdict": "SUPPORTED", "reason": "Policy", "evidence": self.excerpt}]}
+                {
+                    "verdicts": [
+                        {"claim_num": number, "verdict": Verdict.SUPPORTED, "reason": "Policy", "evidence": excerpt}
+                    ]
+                }
             )
 
-    result = judge_claims(StaticJudge("Unopened products can be returned."), reference, [claim])
-    assert result[0].evidence == reference
-    with pytest.raises(ValueError, match="verbatim reference excerpt"):
-        judge_claims(StaticJudge("All products can be returned."), reference, [claim])
+    checker = Checker(CheckerSettings(extraction_mode="groq"), client=StaticJudge())
+    extraction = ClaimExtractionResult(question=None, mode="groq", claims=[first, second])
+    result = checker.verify(extraction, lambda _: [other, source])
+    rejected, accepted = result.claims
+    assert rejected.verdict == Verdict.NEEDS_REVIEW
+    assert not rejected.evidence
+    assert accepted.verdict == Verdict.SUPPORTED
+    assert accepted.evidence == [source]
+    assert result.groundedness == 0.5
