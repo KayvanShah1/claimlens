@@ -74,5 +74,5 @@ def score_extraction(model: GroqJudgeModel, question, answer, expected_claims, a
         actual_output=json.dumps([claim.model_dump() for claim in actual_claims], ensure_ascii=False),
         expected_output=json.dumps([claim.model_dump() for claim in expected_claims], ensure_ascii=False),
     )
-    metric.measure(case, _show_indicator=False, _log_metric_to_confident=False)
+    metric.measure(case, _show_indicator=False)
     return {"score": metric.score, "reason": metric.reason}
