@@ -2,6 +2,7 @@ import os
 
 import pytest
 
+from cl_utils.settings import PROJECT_ROOT
 from claimlens.examples import load_examples
 from claimlens.settings import CheckerSettings
 from claimlens.verification.checker import Checker
@@ -45,3 +46,16 @@ def test_indexed_evaluation_uses_document_evidence(checker):
         assert any(example.claims[0].evidence in item.text for item in result_claim.evidence)
         assert all(chunk.startswith(f"{example.document_id}:") for chunk in result_claim.candidate_chunk_ids)
         assert all(item.chunk_id in result_claim.candidate_chunk_ids for item in result_claim.evidence)
+
+
+def test_real_model_standalone_policy(checker):
+    reference = (PROJECT_ROOT / "examples" / "policy.txt").read_text(encoding="utf-8")
+    answer = (PROJECT_ROOT / "examples" / "answer.txt").read_text(encoding="utf-8")
+    result = checker.check(reference, answer)
+    assert [item.verdict for item in result.claims] == [
+        Verdict.SUPPORTED,
+        Verdict.CONTRADICTED,
+        Verdict.SUPPORTED,
+        Verdict.UNSUPPORTED,
+    ]
+    assert result.groundedness == 0.5

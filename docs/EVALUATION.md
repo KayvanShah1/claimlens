@@ -20,7 +20,7 @@ Metrics:
 
 ## Results
 
-Recorded December 13, 2026, on Windows with CPU local inference. Figures are from completed saved evaluation JSON records.
+Recorded December 13, 2026, on Windows with CPU local inference. Figures are from completed saved evaluation JSON records, before sentence selection was extended to single-candidate references. They have not been remeasured after that change.
 
 | Metric | Groq | MiniLM INT8 | DeBERTa FP32 |
 | --- | ---: | ---: | ---: |
@@ -56,6 +56,8 @@ Neither changed the groundedness fraction. Exact matching also penalized punctua
 The recorded candidate inspection found expected excerpts at rank one for 17/18 evidence-bearing claims and by rank two for 18/18. No candidate crossed the requested document boundary across the four expanded runs. Unsupported claims have no expected excerpt, so this measurement does not prove absence of evidence.
 
 Local models still missed gift-card and payment assertions despite relevant passages being retrieved. Retrieval success and verifier correctness must therefore be measured independently.
+
+A later manual check of the bundled standalone policy returned 4/4 correct verdicts with Groq and 1/4 with MiniLM (50% and 0% predicted groundedness respectively). The local path had bypassed sentence selection for the single raw-reference candidate. Sentence selection now applies regardless of candidate count; an opt-in real-model regression test checks this example. Post-change inference and benchmark results are not yet recorded.
 
 ## Experiments and decisions
 

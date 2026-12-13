@@ -59,7 +59,8 @@ class Checker:
             from claimlens.verification.nli import NLIModel
 
             self.nli = NLIModel(self.settings)
-        passages = focused_sentences(claim.text, candidates) if len(candidates) > 1 else candidates
+        # A single candidate can contain several policy statements, including a raw reference.
+        passages = focused_sentences(claim.text, candidates)
         scores = self.nli.score(claim.text, passages)
         return aggregate(claim, scores, candidates, self.settings.nli)
 

@@ -38,3 +38,36 @@ def test_reject_non_verbatim_source():
 def test_ambiguous_claim_requires_review():
     claim = Claim(claim_num=1, text="It is free.", source_text="It is free.", ambiguous=True)
     assert aggregate(claim, [], [], NLIConfig()).verdict == Verdict.NEEDS_REVIEW
+
+
+def test_local_raw_reference_selects_sentences(tmp_path):
+    class RecordingScorer:
+        def __init__(self):
+            self.calls = []
+
+        def score(self, claim, candidates):
+            self.calls.append((claim, candidates))
+            return [
+                ScoredEvidence(**item.model_dump(), entailment=0.95, contradiction=0.01, neutral=0.04)
+                for item in candidates
+            ]
+
+    reference = (
+        "Unopened products can be returned within 30 days with a valid receipt.\n"
+        "Customized products cannot be returned.\n"
+        "Return shipping costs $10 per order.\n"
+        "Damaged products qualify for free return shipping.\n"
+        "Refunds are issued to the original payment method."
+    )
+    claim = "Damaged products qualify for free return shipping."
+    scorer = RecordingScorer()
+    checker = Checker(CheckerSettings(project_root=tmp_path, extraction_mode="sentence"), nli=scorer)
+    result = checker.check(reference, claim)
+    ((scored_claim, passages),) = scorer.calls
+    assert scored_claim == claim
+    assert len(passages) == 2
+    assert passages[0].text == claim
+    assert all(item.text in reference and item.text != reference for item in passages)
+    assert all(item.chunk_id == "reference" for item in passages)
+    assert result.claims[0].verdict == Verdict.SUPPORTED
+    assert result.claims[0].candidate_chunk_ids == ["reference"]

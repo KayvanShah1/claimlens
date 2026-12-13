@@ -10,7 +10,7 @@ The assessment asks whether a supplied document supports an AI answer. ClaimLens
 | Storage | Embedded LanceDB | Persistent vector and full-text search without a hosted database |
 | Primary verifier | Structured Groq responses | Highest reviewed-claim accuracy in the recorded comparison |
 | Local verifier | MiniLM INT8 ONNX | Credential-free CPU inference with lower latency |
-| Evidence selection | Focused original sentences for local NLI | Whole passages introduced distracting context in experiments |
+| Evidence selection | Focused original sentences for local NLI | Whole passages introduced distracting context in experiments; applied to raw and indexed references |
 | Citation validation | Application-owned excerpt checks | Reject generated citations not present in a candidate passage |
 | Evaluation | Reviewed labels plus optional G-Eval | Measure extraction separately from semantic verdicts |
 
@@ -26,7 +26,7 @@ The verifier distinguishes positive support, contradiction and absence of suffic
 
 Structured hosted extraction and verification performed best on the reviewed examples but add network latency, provider limits and privacy considerations. Credential/model rotation handles exercised provider failures; auto mode can fall back to local inference. Invalid verification citations are isolated per claim, while invalid extraction excerpts can fail the extraction stage.
 
-The local model is faster but sensitive to wording, qualifiers and evidence selection. Its confidence is not a calibrated probability of policy correctness. DeBERTa did not consistently outperform MiniLM. The corpus is small enough for exhaustive cosine search; ANN and additional reranking are not justified by the current measurements.
+The local model is faster but sensitive to wording, qualifiers and evidence selection. It scores up to two distinct sentences selected by stemmed-term overlap for both raw and indexed references. This can omit conditions or evidence spread across sentences. Its confidence is not a calibrated probability of policy correctness. DeBERTa did not consistently outperform MiniLM. The corpus is small enough for exhaustive cosine search; ANN and additional reranking are not justified by the current measurements.
 
 ## What to change next
 
