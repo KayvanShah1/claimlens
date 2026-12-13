@@ -16,7 +16,11 @@ def main() -> None:
     answer.add_argument("--answer", help="Answer text")
     answer.add_argument("--answer-file", type=Path, help="Answer text file")
     parser.add_argument("--question", help="Optional customer question")
-    parser.add_argument("--offline", action="store_true", help="Use the sentence baseline instead of Groq")
+    parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="Use local extraction and NLI. Otherwise configured Groq receives the answer and reference passages.",
+    )
     args = parser.parse_args()
     if not args.examples and args.answer is None and args.answer_file is None:
         parser.error("Provide --answer or --answer-file")
@@ -41,3 +45,7 @@ def main() -> None:
             else:
                 result = checker.check(args.reference.read_text(encoding="utf-8"), text, question=args.question)
             print(json.dumps(result.model_dump(mode="json"), indent=2, ensure_ascii=True))
+
+
+if __name__ == "__main__":
+    main()
