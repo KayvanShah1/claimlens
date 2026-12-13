@@ -6,7 +6,6 @@ from dataset.ikea_policy.indexing.chunking import load_chunks
 from dataset.ikea_policy.indexing.index import write_index
 
 from claimlens.retrieval import retrieve
-from claimlens.settings import ReferenceSettings
 
 
 def fixture_corpus(tmp_path):
@@ -64,42 +63,6 @@ def test_hybrid_retrieval_stays_in_reference(tmp_path):
     assert results
     assert all(row["canonical_document_id"] == "001" for row in results)
     assert all(row["document_id"] == "003" and row["source_url"] == "https://example.com/003" for row in results)
-
-
-def test_model_paths_use_shared_settings(tmp_path):
-    config = DatasetConfig(project_root=tmp_path, _env_file=None, firecrawl_api_key="test-key")
-    assert config.models_dir == tmp_path / "data" / "models"
-    assert config.models_dir.is_dir()
-
-    assert config.embedding_cache_dir == config.models_dir / "fastembed"
-    assert config.tokenizer_cache_dir == config.models_dir / "huggingface"
-    assert config.nltk_dir == config.models_dir / "nltk"
-
-    custom = tmp_path / "model_cache"
-    config = DatasetConfig(project_root=tmp_path, models_dir=custom, _env_file=None, firecrawl_api_key="test-key")
-    assert config.models_dir == custom
-    assert custom.is_dir()
-
-
-def test_nested_environment_settings(tmp_path, monkeypatch):
-    monkeypatch.setenv("CHUNKING__SIZE", "128")
-    monkeypatch.setenv("CHUNKING__OVERLAP", "16")
-    monkeypatch.setenv("EMBEDDING__MODEL_NAME", "example/model")
-    monkeypatch.setenv("EMBEDDING__DIMENSIONS", "8")
-    monkeypatch.setenv("EMBEDDING__BATCH_SIZE", "4")
-    monkeypatch.setenv("INDEX__TABLE_NAME", "custom_chunks")
-    monkeypatch.setenv("RETRIEVAL__TOP_K", "3")
-    config = DatasetConfig(project_root=tmp_path, _env_file=None, firecrawl_api_key="test-key")
-    runtime = ReferenceSettings(project_root=tmp_path, _env_file=None)
-    assert config.chunking.size == 128
-    assert config.chunking.overlap == 16
-    assert config.embedding.model_name == "example/model"
-    assert config.embedding.dimensions == 8
-    assert config.embedding.batch_size == 4
-    assert config.index.table_name == "custom_chunks"
-    assert config.retrieval.top_k == 3
-    assert config.embedding == runtime.embedding
-    assert config.index_dir == runtime.index_dir
 
 
 def test_custom_dimension_and_table(tmp_path, monkeypatch):

@@ -23,3 +23,4 @@ def checker():
 def test_real_model_examples(checker, example):
     result = checker.check(example.reference, example.answer)
     assert [item.verdict for item in result.claims] == [item.verdict for item in example.claims]
+    assert result.groundedness == sum(item.verdict == "SUPPORTED" for item in example.claims) / len(example.claims)
