@@ -1,6 +1,7 @@
 # Project Specific Folder
 data/
 logs/
+.deepeval/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
