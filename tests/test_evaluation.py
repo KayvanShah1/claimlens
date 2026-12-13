@@ -43,3 +43,24 @@ def test_console_logs_preserve_json_stdout(capsys, monkeypatch):
         for handler in logger.handlers[:]:
             logger.removeHandler(handler)
             handler.close()
+
+
+def test_judge_recovers_source_whitespace_but_rejects_changed_words(monkeypatch):
+    monkeypatch.setenv("DEEPEVAL_TELEMETRY_OPT_OUT", "1")
+    judge_claims = pytest.importorskip("evals.judge").judge_claims
+    reference = "Unopened\u00a0products can be returned."
+    claim = Claim(claim_num=1, text="Unopened products can be returned.", source_text="Yes.", ambiguous=False)
+
+    class StaticJudge:
+        def __init__(self, excerpt):
+            self.excerpt = excerpt
+
+        def generate(self, prompt, schema):
+            return schema.model_validate(
+                {"verdicts": [{"claim_num": 1, "verdict": "SUPPORTED", "reason": "Policy", "evidence": self.excerpt}]}
+            )
+
+    result = judge_claims(StaticJudge("Unopened products can be returned."), reference, [claim])
+    assert result[0].evidence == reference
+    with pytest.raises(ValueError, match="verbatim reference excerpt"):
+        judge_claims(StaticJudge("All products can be returned."), reference, [claim])
