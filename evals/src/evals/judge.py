@@ -4,25 +4,11 @@ import asyncio
 import json
 
 from deepeval.models import DeepEvalBaseLLM
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel
 
 from claimlens.llm.client import GroqClient
-from claimlens.verification.models import Claim, Verdict
-
-
-class JudgeVerdict(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    claim_num: int
-    verdict: Verdict
-    reason: str
-    evidence: str | None
-
-
-class JudgeOutput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    verdicts: list[JudgeVerdict]
+from claimlens.verification.models import Claim
+from evals.models import JudgeOutput, JudgeVerdict
 
 
 class GroqJudgeModel(DeepEvalBaseLLM):

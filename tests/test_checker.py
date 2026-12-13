@@ -1,8 +1,9 @@
 import pytest
 
-from claimlens.examples import EXAMPLES
+from claimlens.examples import load_examples
 from claimlens.settings import CheckerSettings, NLIConfig
-from claimlens.verification.checker import Checker, aggregate
+from claimlens.verification.checker import Checker
+from claimlens.verification.verdicts import aggregate
 from claimlens.verification.claims import extract_claims
 from claimlens.verification.models import Claim, ExtractedClaim, ExtractionOutput, ScoredEvidence
 
@@ -25,7 +26,7 @@ class FakeNLI:
         ]
 
 
-@pytest.mark.parametrize("example", EXAMPLES[:3], ids=lambda item: item.name)
+@pytest.mark.parametrize("example", load_examples()[:3], ids=lambda item: item.name)
 def test_required_examples(tmp_path, example):
     settings = CheckerSettings(project_root=tmp_path, extraction_mode="sentence")
     checker = Checker(settings, nli=FakeNLI())

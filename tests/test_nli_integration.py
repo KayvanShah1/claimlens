@@ -4,7 +4,7 @@ import os
 
 import pytest
 
-from claimlens.examples import EXAMPLES
+from claimlens.examples import load_examples
 from claimlens.settings import CheckerSettings
 from claimlens.verification.checker import Checker
 
@@ -21,7 +21,7 @@ def checker():
     instance.close()
 
 
-@pytest.mark.parametrize("example", EXAMPLES[:3], ids=lambda case: case.name)
+@pytest.mark.parametrize("example", load_examples()[:3], ids=lambda case: case.name)
 def test_real_model_examples(checker, example):
     result = checker.check(example.reference, example.answer)
     assert [item.verdict for item in result.claims] == [item.verdict for item in example.claims]

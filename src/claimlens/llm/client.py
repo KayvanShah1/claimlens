@@ -1,25 +1,26 @@
-"""Shared Groq transport for extraction and judging; no agent runtime."""
+"""OpenAI-compatible Groq client shared by the checker and evaluation adapter."""
 
 import json
 from threading import Lock
 from time import perf_counter
+from typing import overload
 
 from cl_utils import get_logger
 from openai import APIConnectionError, APIStatusError, OpenAI
 from pydantic import BaseModel, ValidationError
 
+from claimlens.llm.routing import Route, RoutePool, is_retryable
 from claimlens.settings import GroqConfig
 
 logger = get_logger("claimlens.groq")
 
 
 class GroqClient:
-    """Vivi's model-first, key-second sticky fallback pool with a bounded retry budget."""
-
     def __init__(self, config: GroqConfig):
         if not config.api_keys:
             raise ValueError("Configure GROQ__API_KEYS for Groq extraction or judging")
         self.config = config
+        self.pool = RoutePool(config)
         self.clients = [
             OpenAI(
                 api_key=key.get_secret_value(),
@@ -29,87 +30,78 @@ class GroqClient:
             )
             for key in config.api_keys
         ]
-        self.routes = [
-            (model, index)
-            for model in dict.fromkeys([config.primary_model, *config.fallback_models])
-            for index in range(len(self.clients))
-        ]
-        self.index = 0
         self.lock = Lock()
         self.input_tokens = 0
         self.output_tokens = 0
         self.calls = 0
 
-    def generate(self, prompt: str, schema: type[BaseModel] | None = None):
+    def _response_format(self, route: Route, schema: type[BaseModel]) -> dict:
+        if route.model in self.config.strict_schema_models and schema.model_config.get("extra") == "forbid":
+            return {
+                "type": "json_schema",
+                "json_schema": {"name": schema.__name__, "strict": True, "schema": schema.model_json_schema()},
+            }
+        return {"type": "json_object"}
+
+    def _request(self, route: Route, prompt: str, schema: type[BaseModel] | None):
+        kwargs = {}
+        if schema is not None:
+            prompt += "\nReturn only JSON matching this schema:\n" + json.dumps(schema.model_json_schema())
+            kwargs["response_format"] = self._response_format(route, schema)
+
+        response = self.clients[route.key_index].chat.completions.create(
+            model=route.model,
+            messages=[{"role": "user", "content": prompt}],
+            temperature=self.config.temperature,
+            **kwargs,
+        )
         with self.lock:
-            start = self.index
-        for offset in range(len(self.routes)):
-            index = (start + offset) % len(self.routes)
-            model, key_index = self.routes[index]
-            kwargs = {}
-            request_prompt = prompt
-            if schema is not None:
-                json_schema = schema.model_json_schema()
-                request_prompt += "\nReturn only JSON matching this schema:\n" + json.dumps(json_schema)
-                if model in self.config.strict_schema_models and schema.model_config.get("extra") == "forbid":
-                    kwargs["response_format"] = {
-                        "type": "json_schema",
-                        "json_schema": {"name": schema.__name__, "strict": True, "schema": json_schema},
-                    }
-                else:
-                    kwargs["response_format"] = {"type": "json_object"}
+            self.calls += 1
+            if response.usage:
+                self.input_tokens += response.usage.prompt_tokens
+                self.output_tokens += response.usage.completion_tokens
+
+        choice = response.choices[0]
+        content = choice.message.content
+        if not content or choice.finish_reason == "length":
+            raise ValueError("Incomplete model output")
+        return schema.model_validate_json(content) if schema is not None else content
+
+    @overload
+    def generate[OutputT: BaseModel](self, prompt: str, schema: type[OutputT]) -> OutputT: ...
+
+    @overload
+    def generate(self, prompt: str, schema: None = None) -> str: ...
+
+    def generate(self, prompt: str, schema: type[BaseModel] | None = None):
+        routes = self.pool.candidates()
+        for index, route in enumerate(routes):
             started = perf_counter()
             try:
-                response = self.clients[key_index].chat.completions.create(
-                    model=model,
-                    messages=[{"role": "user", "content": request_prompt}],
-                    temperature=self.config.temperature,
-                    **kwargs,
-                )
-                with self.lock:
-                    self.calls += 1
-                    if response.usage:
-                        self.input_tokens += response.usage.prompt_tokens
-                        self.output_tokens += response.usage.completion_tokens
-                choice = response.choices[0]
-                content = choice.message.content
-                if not content or choice.finish_reason == "length":
-                    raise ValueError("Incomplete model output")
-                result = schema.model_validate_json(content) if schema else content
-            except (APIConnectionError, APIStatusError, ValidationError, ValueError) as exc:
-                # As in Vivi, move to the next route only for recoverable failures.
-                retryable = not isinstance(exc, APIStatusError) or (
-                    exc.status_code in {408, 409, 429, 500, 502, 503, 504}
-                    or exc.status_code == 404
-                    or (
-                        exc.status_code == 400
-                        and any(code in str(exc) for code in ("model_decommissioned", "json_validate_failed"))
-                    )
-                )
-                if not retryable or offset == len(self.routes) - 1:
-                    raise RuntimeError(f"Groq request failed on {model} ({type(exc).__name__})") from None
-                next_model, next_key = self.routes[(index + 1) % len(self.routes)]
+                result = self._request(route, prompt, schema)
+            except (APIConnectionError, APIStatusError, ValidationError, ValueError) as error:
+                if not is_retryable(error) or index == len(routes) - 1:
+                    raise RuntimeError(f"Groq request failed on {route.model} ({type(error).__name__})") from None
                 logger.warning(
                     "model_fallback_activated",
-                    extra={
-                        "previous_route": f"groq-key-{key_index + 1}/{model}",
-                        "next_route": f"groq-key-{next_key + 1}/{next_model}",
-                    },
+                    extra={"previous_route": route.label, "next_route": routes[index + 1].label},
                 )
                 continue
-            with self.lock:
-                self.index = index
+
+            self.pool.remember(route)
             logger.info(
                 "groq_request_completed",
-                extra={
-                    "model": model,
-                    "key_number": key_index + 1,
-                    "duration_ms": round((perf_counter() - started) * 1000),
-                },
+                extra={"route": route.label, "duration_ms": round((perf_counter() - started) * 1000)},
             )
             return result
         raise RuntimeError("No Groq route available")
 
-    def close(self):
+    def close(self) -> None:
         for client in self.clients:
             client.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
