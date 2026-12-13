@@ -46,7 +46,7 @@ class ClaimVerdict(BaseModel):
     verdict: Verdict
     reason: str
     evidence: list[ScoredEvidence] = Field(default_factory=list)
-    evidence_candidates: list[Evidence] = Field(default_factory=list)
+    candidate_chunk_ids: list[str] = Field(default_factory=list)
 
 
 class GroundednessResult(BaseModel):

@@ -68,3 +68,19 @@ def test_empty_claims(tmp_path):
     result = checker.verify(ClaimExtractionResult(question=None, claims=[], mode="groq"), lambda _: [])
     assert result.groundedness is None
     assert result.fully_grounded is None
+
+
+def test_reject_non_verbatim_source():
+    class FakeClient:
+        def generate(self, prompt, schema):
+            return ExtractionOutput(claims=[
+                ExtractedClaim(text="Returns are free.", source_text="Invented quote", ambiguous=False)
+            ])
+
+    with pytest.raises(ValueError, match="non-verbatim"):
+        extract_claims("Returns are free.", client=FakeClient())
+
+
+def test_ambiguous_claim_requires_review():
+    claim = Claim(claim_num=1, text="It is free.", source_text="It is free.", ambiguous=True)
+    assert aggregate(claim, [], [], NLIConfig()).verdict == "NEEDS_REVIEW"

@@ -51,7 +51,7 @@ class GroqClient:
             if schema is not None:
                 json_schema = schema.model_json_schema()
                 request_prompt += "\nReturn only JSON matching this schema:\n" + json.dumps(json_schema)
-                if model in self.config.strict_schema_models:
+                if model in self.config.strict_schema_models and schema.model_config.get("extra") == "forbid":
                     kwargs["response_format"] = {
                         "type": "json_schema",
                         "json_schema": {"name": schema.__name__, "strict": True, "schema": json_schema},
@@ -101,7 +101,11 @@ class GroqClient:
                 self.index = index
             logger.info(
                 "groq_request_completed",
-                extra={"model": model, "key_number": key_index + 1, "duration_ms": round((perf_counter()-started)*1000)},
+                extra={
+                    "model": model,
+                    "key_number": key_index + 1,
+                    "duration_ms": round((perf_counter() - started) * 1000),
+                },
             )
             return result
         raise RuntimeError("No Groq route available")

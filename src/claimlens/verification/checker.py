@@ -42,7 +42,11 @@ def aggregate(
         if best_support is not None:
             evidence = [best_support]
     return ClaimVerdict(
-        claim=claim, verdict=verdict, reason=reason, evidence=evidence, evidence_candidates=candidates
+        claim=claim,
+        verdict=verdict,
+        reason=reason,
+        evidence=evidence,
+        candidate_chunk_ids=[candidate.chunk_id for candidate in candidates],
     )
 
 

@@ -2,9 +2,11 @@
 
 import argparse
 import json
+import os
 from collections import Counter
 from statistics import mean
 
+import numpy as np
 from sklearn.metrics import accuracy_score, cohen_kappa_score, confusion_matrix, f1_score, recall_score
 
 from claimlens.examples import EXAMPLES
@@ -24,11 +26,13 @@ def main():
     judge_client = GroqClient(settings.groq) if args.judge else None
     judge = None
     if judge_client is not None:
-        from claimlens.evaluation.judge import GroqJudgeModel, judge_claims
+        os.environ.setdefault("DEEPEVAL_TELEMETRY_OPT_OUT", "1")
+        from claimlens.evaluation.judge import GroqJudgeModel, judge_claims, score_extraction
 
         judge = GroqJudgeModel(judge_client)
 
     expected, predicted, judged, errors, timings, cases = [], [], [], [], [], []
+    extraction_judge_scores = []
     exact_matches = extracted_count = gold_count = evidence_hits = evidence_total = 0
     try:
         for example in EXAMPLES:
@@ -77,6 +81,11 @@ def main():
                 verdicts = judge_claims(judge, example.reference, gold.claims)
                 judged.extend(item.verdict for item in verdicts)
                 row["judge"] = [item.model_dump(mode="json") for item in verdicts]
+                row["extraction_judge"] = score_extraction(
+                    judge, example.question, example.answer, gold.claims,
+                    [item.claim for item in end_to_end.claims],
+                )
+                extraction_judge_scores.append(row["extraction_judge"]["score"])
             cases.append(row)
 
         classes = sorted(set(expected) | set(predicted) | set(judged))
@@ -98,6 +107,8 @@ def main():
             "exact_claim_f1": 2 * precision * recall / (precision + recall) if precision + recall else 0,
             "cited_evidence_hit_rate": evidence_hits / evidence_total if evidence_total else None,
             "mean_checker_ms": mean(timings),
+            "p50_checker_ms": float(np.percentile(timings, 50)),
+            "p95_checker_ms": float(np.percentile(timings, 95)),
             "extraction_tokens": (
                 {"input": checker.client.input_tokens, "output": checker.client.output_tokens}
                 if checker.client else None
@@ -105,6 +116,7 @@ def main():
         }
         if judged:
             metrics.update(
+                extraction_geval_mean=mean(extraction_judge_scores),
                 judge_macro_f1=f1_score(expected, judged, labels=classes, average="macro", zero_division=0),
                 checker_judge_kappa=cohen_kappa_score(predicted, judged),
                 judge_tokens={"input": judge_client.input_tokens, "output": judge_client.output_tokens},
