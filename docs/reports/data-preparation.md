@@ -1,6 +1,6 @@
 # IKEA data preparation and index integrity
 
-[All reports](README.md) · [Acquisition design](../dataset.md) · [Index design](../indexing.md)
+[All reports](README.md) · [Acquisition design](../dataset-architecture.md) · [Index design](../indexing.md)
 
 The 12–13 December 2026 runs produced **300 rendered sources, 299 distinct Markdown documents and 1,147 indexed passages**. The validation runs reused this snapshot. All 942 files under `data/ikea_policy/` and `data/indexes/ikea_policy/` matched the pre-validation hash inventory.
 
