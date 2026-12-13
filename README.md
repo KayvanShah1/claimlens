@@ -57,13 +57,24 @@ uv run claimlens --examples
 
 ### Verify a custom answer
 
-Try the supplied synthetic [policy](examples/policy.txt) and [answer](examples/answer.txt):
+Use the supplied synthetic [policy](examples/policy.txt) and [answer](examples/answer.txt).
 
 ```bash
 uv run claimlens --reference examples/policy.txt --answer-file examples/answer.txt --offline
 ```
 
-The expected verdicts are supported, contradicted, supported and unsupported (50% groundedness). Omit `--offline` for configured hosted verification. The CLI displays Rich tables by default; add `--json` for structured output.
+Omit `--offline` for hosted verification when Groq is configured. Add `--json` for machine-readable output.
+
+**Expected result** (shown in a color-coded Rich table in the terminal):
+
+| Claim | Verdict | Relevant evidence |
+| --- | --- | --- |
+| Unopened products can be returned within 30 days with a valid receipt. | Supported | Unopened products can be returned within 30 days with a valid receipt. |
+| Customized products can also be returned. | Contradicted | Customized products cannot be returned. |
+| Damaged products qualify for free return shipping. | Supported | Damaged products qualify for free return shipping. |
+| Refunds are processed within 48 hours. | Unsupported | No supporting or contradicting statement found. |
+
+Expected groundedness: **2/4 (50%)**. Groundedness is the proportion of extracted claims supported by the reference, not the accuracy of the checker. Actual verdicts may vary by model.
 
 ### Run tests
 
@@ -73,20 +84,6 @@ uv run --all-packages pytest
 
 > See [Setup](docs/SETUP.md) for the Python API, configuration,
 > indexed policy verification and evaluation workflows.
-
-## Example
-
-**Reference:** Returns are accepted within 30 days. Return shipping costs $10.
-
-**AI answer:** Returns are accepted within 30 days. Return shipping is free. Refunds arrive in 48 hours.
-
-| Claim | Verdict | Relevant evidence |
-| --- | --- | --- |
-| Returns are accepted within 30 days. | Supported | Returns are accepted within 30 days. |
-| Return shipping is free. | Contradicted | Return shipping costs $10. |
-| Refunds arrive in 48 hours. | Unsupported | No supporting or contradicting statement found. |
-
-Groundedness: **1/3 (33.33%)**. This is the recorded mixed example, with the evidence shortened for display. The CLI displays verdicts, reasons, evidence and timing; use `--json` for structured output.
 
 ## How it works
 
