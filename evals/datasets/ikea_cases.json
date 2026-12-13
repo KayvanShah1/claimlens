@@ -1,0 +1,133 @@
+[
+  {
+    "name": "unopened_return_window",
+    "document_id": "IKEA-US-009",
+    "document_sha256": "d9aa22dfdcf88e0985a4cbb2be679e0160bd0452ce6f71d381784d81d775dd93",
+    "question": "What is the return window for eligible new and unopened products?",
+    "answer": "Eligible new and unopened products can be returned within 365 days with proof of purchase for a full refund.",
+    "claims": [
+      {
+        "text": "Eligible new and unopened products can be returned within 365 days with proof of purchase for a full refund.",
+        "source_text": "Eligible new and unopened products can be returned within 365 days with proof of purchase for a full refund.",
+        "verdict": "SUPPORTED",
+        "evidence": "products within 365 days, together with your proof of purchase, for a full refund."
+      }
+    ]
+  },
+  {
+    "name": "opened_return_window",
+    "document_id": "IKEA-US-010",
+    "document_sha256": "5d13377fa0e7eda48150b6f09ee89005cfe835f5cffa4975a2c40fc264a52479",
+    "question": "Can I return an opened product?",
+    "answer": "Open products can be returned within 180 days with proof of purchase for a full refund.",
+    "claims": [
+      {
+        "text": "Open products can be returned within 180 days with proof of purchase for a full refund.",
+        "source_text": "Open products can be returned within 180 days with proof of purchase for a full refund.",
+        "verdict": "SUPPORTED",
+        "evidence": "You may also return open products within 180 days, with your proof of purchase, for a full refund."
+      }
+    ]
+  },
+  {
+    "name": "planning_studio_return",
+    "document_id": "IKEA-US-010",
+    "document_sha256": "5d13377fa0e7eda48150b6f09ee89005cfe835f5cffa4975a2c40fc264a52479",
+    "question": "Where can I return my items?",
+    "answer": "Items can be returned at any IKEA Planning Studio.",
+    "claims": [
+      {
+        "text": "Items can be returned at any IKEA Planning Studio.",
+        "source_text": "Items can be returned at any IKEA Planning Studio.",
+        "verdict": "CONTRADICTED",
+        "evidence": "Returns are not accepted at IKEA Planning Studio or IKEA Pick Up Point locations."
+      }
+    ]
+  },
+  {
+    "name": "planning_studio_prohibition",
+    "document_id": "IKEA-US-010",
+    "document_sha256": "5d13377fa0e7eda48150b6f09ee89005cfe835f5cffa4975a2c40fc264a52479",
+    "question": "Are returns accepted at IKEA Planning Studio or IKEA Pick Up Point locations?",
+    "answer": "Returns are not accepted at IKEA Planning Studio or IKEA Pick Up Point locations.",
+    "claims": [
+      {
+        "text": "Returns are not accepted at IKEA Planning Studio locations.",
+        "source_text": "Returns are not accepted at IKEA Planning Studio or IKEA Pick Up Point locations.",
+        "verdict": "SUPPORTED",
+        "evidence": "Returns are not accepted at IKEA Planning Studio or IKEA Pick Up Point locations."
+      },
+      {
+        "text": "Returns are not accepted at IKEA Pick Up Point locations.",
+        "source_text": "Returns are not accepted at IKEA Planning Studio or IKEA Pick Up Point locations.",
+        "verdict": "SUPPORTED",
+        "evidence": "Returns are not accepted at IKEA Planning Studio or IKEA Pick Up Point locations."
+      }
+    ]
+  },
+  {
+    "name": "return_loyalty_points",
+    "document_id": "IKEA-US-010",
+    "document_sha256": "5d13377fa0e7eda48150b6f09ee89005cfe835f5cffa4975a2c40fc264a52479",
+    "question": "Do I earn loyalty points for returning an item?",
+    "answer": "Customers earn 100 loyalty points for each returned item.",
+    "claims": [
+      {
+        "text": "Customers earn 100 loyalty points for each returned item.",
+        "source_text": "Customers earn 100 loyalty points for each returned item.",
+        "verdict": "UNSUPPORTED"
+      }
+    ]
+  },
+  {
+    "name": "custom_countertop_context",
+    "document_id": "IKEA-US-009",
+    "document_sha256": "d9aa22dfdcf88e0985a4cbb2be679e0160bd0452ce6f71d381784d81d775dd93",
+    "question": "Can I return my custom countertop?",
+    "answer": "Yes, it can be returned.",
+    "claims": [
+      {
+        "text": "The custom countertop can be returned.",
+        "source_text": "Yes, it can be returned.",
+        "verdict": "CONTRADICTED",
+        "evidence": "We do not accept returns on plants, cut fabric, custom countertops and as-is products"
+      }
+    ]
+  },
+  {
+    "name": "return_shipping_exception",
+    "document_id": "IKEA-US-135",
+    "document_sha256": "23fdec8350011725f6899ace65aeecdac51cefa5889472d7b440280a07061e2c",
+    "question": "Who pays for return shipping, and can I return to the store for free?",
+    "answer": "Buyers pay return shipping unless the product was missing pieces or damaged before delivery. Returns to the store are free.",
+    "claims": [
+      {
+        "text": "Buyers pay return shipping unless the product was missing pieces or damaged before delivery.",
+        "source_text": "Buyers pay return shipping unless the product was missing pieces or damaged before delivery.",
+        "verdict": "SUPPORTED",
+        "evidence": "Return shipping is the responsibility of the buyer unless the product is missing pieces or damaged prior to delivery to the customer."
+      },
+      {
+        "text": "Returns to the store are free.",
+        "source_text": "Returns to the store are free.",
+        "verdict": "SUPPORTED",
+        "evidence": "Returns to the store are always free."
+      }
+    ]
+  },
+  {
+    "name": "refund_processing_time",
+    "document_id": "IKEA-US-011",
+    "document_sha256": "d446c110637147c5ac6ff34b6f2c7de76cc26bd84883eddf8d1e1ffbbcf1336f",
+    "question": "How long does a refund typically take to process?",
+    "answer": "Refunds typically process to the original method of payment within 5-7 business days.",
+    "claims": [
+      {
+        "text": "Refunds typically process to the original method of payment within 5-7 business days.",
+        "source_text": "Refunds typically process to the original method of payment within 5-7 business days.",
+        "verdict": "SUPPORTED",
+        "evidence": "Refunds typically process to the original method of payment within 5-7 business days."
+      }
+    ]
+  }
+]
