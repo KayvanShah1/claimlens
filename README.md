@@ -6,7 +6,7 @@ Claim-level groundedness verification for AI-generated customer-support answers.
 
 An AI assistant can give a convincing answer about a return, refund or warranty while adding a condition the policy never states. ClaimLens checks individual assertions against the supplied reference, distinguishes missing evidence from direct contradictions, and returns the evidence behind each decision.
 
-Built for Safe AI's [Grounded or not assessment](docs/brief.md). The core checker runs on standalone reference text; an indexed IKEA US policy corpus extends the exercise to realistic customer-service documents.
+The core checker runs on standalone reference text; an indexed IKEA US policy corpus extends it to realistic customer-service documents.
 
 ## Highlights
 
