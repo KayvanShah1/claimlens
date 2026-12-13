@@ -1,8 +1,8 @@
 from types import SimpleNamespace
 
+import httpx
 from openai import APIConnectionError
 from pydantic import SecretStr
-import httpx
 
 from claimlens.llm.client import GroqClient
 from claimlens.settings import GroqConfig

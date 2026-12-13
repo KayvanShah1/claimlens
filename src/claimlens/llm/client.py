@@ -1,14 +1,12 @@
-"""OpenAI-compatible Groq client shared by the checker and evaluation adapter."""
-
 import json
 from threading import Lock
 from time import perf_counter
 from typing import overload
 
-from cl_utils import get_logger
 from openai import APIConnectionError, APIStatusError, OpenAI
 from pydantic import BaseModel, ValidationError
 
+from cl_utils import get_logger
 from claimlens.llm.routing import Route, RoutePool, is_retryable
 from claimlens.settings import GroqConfig
 

@@ -1,10 +1,7 @@
-"""Run the same cases against reviewed claims and the full checker."""
-
 from claimlens.examples import Example
 from claimlens.verification.checker import Checker
 from claimlens.verification.evidence import raw_reference
 from claimlens.verification.models import Claim, ClaimExtractionResult
-
 from evals.models import CaseResult
 
 
@@ -25,7 +22,10 @@ def evaluate_case(checker: Checker, example: Example, *, judge=None) -> CaseResu
 
         result.judge = judge_claims(judge, example.reference, gold.claims)
         result.extraction_judge = score_extraction(
-            judge, example.question, example.answer, gold.claims,
+            judge,
+            example.question,
+            example.answer,
+            gold.claims,
             [item.claim for item in end_to_end.claims],
         )
     return result

@@ -1,5 +1,3 @@
-"""Opt-in model accuracy smoke tests. First run downloads the published ONNX model."""
-
 import os
 
 import pytest

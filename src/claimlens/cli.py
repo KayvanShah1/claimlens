@@ -41,4 +41,3 @@ def main() -> None:
             else:
                 result = checker.check(args.reference.read_text(encoding="utf-8"), text, question=args.question)
             print(json.dumps(result.model_dump(mode="json"), indent=2, ensure_ascii=True))
-

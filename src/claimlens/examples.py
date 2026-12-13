@@ -1,5 +1,3 @@
-"""Read the shared handwritten fictional examples; no evaluation dependency."""
-
 from pathlib import Path
 
 from cl_utils.settings import PROJECT_ROOT

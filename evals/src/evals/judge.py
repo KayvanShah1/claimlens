@@ -1,5 +1,3 @@
-"""Independent, claim-aligned judge via DeepEval's custom model interface."""
-
 import asyncio
 import json
 

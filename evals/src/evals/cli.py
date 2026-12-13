@@ -1,5 +1,3 @@
-"""Evaluate reviewed examples, optionally using the independent DeepEval judge."""
-
 import argparse
 import json
 import os
@@ -10,7 +8,6 @@ from claimlens.examples import DEFAULT_CASES_PATH, load_examples
 from claimlens.llm.client import GroqClient
 from claimlens.settings import CheckerSettings
 from claimlens.verification.checker import Checker
-
 from evals.evaluator import evaluate
 from evals.metrics import summarize
 

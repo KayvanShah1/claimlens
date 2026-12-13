@@ -1,5 +1,3 @@
-"""Three-way NLI using the published quantized ONNX model, without PyTorch."""
-
 import json
 from itertools import batched
 
@@ -17,9 +15,7 @@ class NLIModel:
         self.config = settings.nli
 
         def download(filename):
-            return hf_hub_download(
-                repo_id=self.config.model_name, filename=filename, cache_dir=settings.nli_cache_dir
-            )
+            return hf_hub_download(repo_id=self.config.model_name, filename=filename, cache_dir=settings.nli_cache_dir)
 
         self.tokenizer = Tokenizer.from_file(download(self.config.tokenizer_filename))
         self.tokenizer.no_truncation()
@@ -49,7 +45,7 @@ class NLIModel:
             end = min(start + budget, len(offsets))
             # Verify the actual pair length; never silently truncate a claim or evidence.
             while end > start:
-                text = evidence.text[offsets[start][0]:offsets[end - 1][1]]
+                text = evidence.text[offsets[start][0] : offsets[end - 1][1]]
                 encoding = self.tokenizer.encode(text, claim)
                 if len(encoding.ids) <= self.config.max_tokens:
                     break

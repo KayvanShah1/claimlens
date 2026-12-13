@@ -1,5 +1,3 @@
-"""Deterministic metrics over completed evaluations, with no LLM calls."""
-
 from collections import Counter
 from statistics import mean
 
@@ -38,7 +36,9 @@ def verification_metrics(cases: list[CaseResult]) -> dict:
     metrics = {
         "claim_labels": classes,
         "reviewed_claim_accuracy": float(accuracy_score(expected, predicted)),
-        "reviewed_claim_macro_f1": float(f1_score(expected, predicted, labels=classes, average="macro", zero_division=0)),
+        "reviewed_claim_macro_f1": float(
+            f1_score(expected, predicted, labels=classes, average="macro", zero_division=0)
+        ),
         "per_class_recall": dict(zip(classes, recalls.tolist(), strict=True)),
         "confusion_matrix": confusion_matrix(expected, predicted, labels=classes).tolist(),
     }
@@ -60,7 +60,8 @@ def verification_metrics(cases: list[CaseResult]) -> dict:
 def end_to_end_metrics(cases: list[CaseResult]) -> dict:
     errors = [
         abs(case.end_to_end.groundedness - case.gold_groundedness)
-        for case in cases if case.end_to_end.groundedness is not None
+        for case in cases
+        if case.end_to_end.groundedness is not None
     ]
     cited = [
         any(gold.evidence in evidence.text for evidence in result.evidence)
@@ -68,9 +69,7 @@ def end_to_end_metrics(cases: list[CaseResult]) -> dict:
         for gold, result in zip(case.example.claims, case.reviewed_claim_results.claims, strict=True)
         if gold.evidence is not None
     ]
-    timings = [
-        case.end_to_end.timings_ms["extraction"] + case.end_to_end.timings_ms["verification"] for case in cases
-    ]
+    timings = [case.end_to_end.timings_ms["extraction"] + case.end_to_end.timings_ms["verification"] for case in cases]
     return {
         "end_to_end_groundedness_mae": mean(errors) if errors else None,
         "groundedness_score_coverage": len(errors) / len(cases),

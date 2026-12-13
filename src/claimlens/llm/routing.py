@@ -1,5 +1,3 @@
-"""Provider routing policy adapted from Vivi: model first, key second."""
-
 from dataclasses import dataclass
 from threading import Lock
 
@@ -42,11 +40,8 @@ class RoutePool:
 
 def is_retryable(error: Exception) -> bool:
     if isinstance(error, APIStatusError):
-        return (
-            error.status_code in {408, 409, 429, 500, 502, 503, 504, 404}
-            or (
-                error.status_code == 400
-                and any(code in str(error) for code in ("model_decommissioned", "json_validate_failed"))
-            )
+        return error.status_code in {408, 409, 429, 500, 502, 503, 504, 404} or (
+            error.status_code == 400
+            and any(code in str(error) for code in ("model_decommissioned", "json_validate_failed"))
         )
     return isinstance(error, (APIConnectionError, ValidationError, ValueError))

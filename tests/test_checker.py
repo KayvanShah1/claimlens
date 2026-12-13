@@ -3,9 +3,9 @@ import pytest
 from claimlens.examples import load_examples
 from claimlens.settings import CheckerSettings, NLIConfig
 from claimlens.verification.checker import Checker
-from claimlens.verification.verdicts import aggregate
 from claimlens.verification.claims import extract_claims
 from claimlens.verification.models import Claim, ExtractedClaim, ExtractionOutput, ScoredEvidence
+from claimlens.verification.verdicts import aggregate
 
 
 class FakeNLI:
@@ -19,9 +19,7 @@ class FakeNLI:
         }
         entailment, contradiction, neutral = scores.get(claim, (0.05, 0.05, 0.90))
         return [
-            ScoredEvidence(
-                **item.model_dump(), entailment=entailment, contradiction=contradiction, neutral=neutral
-            )
+            ScoredEvidence(**item.model_dump(), entailment=entailment, contradiction=contradiction, neutral=neutral)
             for item in candidates
         ]
 
@@ -41,13 +39,15 @@ def test_context_aware_extraction():
             assert "customized sofa" in prompt
             assert "Yes, within 30 days." in prompt
             assert schema is ExtractionOutput
-            return ExtractionOutput(claims=[
-                ExtractedClaim(
-                    text="A customized sofa can be returned within 30 days.",
-                    source_text="Yes, within 30 days.",
-                    ambiguous=False,
-                )
-            ])
+            return ExtractionOutput(
+                claims=[
+                    ExtractedClaim(
+                        text="A customized sofa can be returned within 30 days.",
+                        source_text="Yes, within 30 days.",
+                        ambiguous=False,
+                    )
+                ]
+            )
 
     result = extract_claims("Yes, within 30 days.", "Can I return my customized sofa?", client=FakeClient())
     assert result.claims[0].claim_num == 1
@@ -57,8 +57,8 @@ def test_context_aware_extraction():
 
 def test_conflicting_evidence():
     claim = Claim(claim_num=1, text="Returns are free.", source_text="Returns are free.", ambiguous=False)
-    support = ScoredEvidence(chunk_id="1", text="Free returns.", entailment=.95, contradiction=.01, neutral=.04)
-    conflict = ScoredEvidence(chunk_id="2", text="Returns cost $10.", entailment=.01, contradiction=.95, neutral=.04)
+    support = ScoredEvidence(chunk_id="1", text="Free returns.", entailment=0.95, contradiction=0.01, neutral=0.04)
+    conflict = ScoredEvidence(chunk_id="2", text="Returns cost $10.", entailment=0.01, contradiction=0.95, neutral=0.04)
     assert aggregate(claim, [support, conflict], [support, conflict], NLIConfig()).verdict == "NEEDS_REVIEW"
 
 
@@ -74,9 +74,9 @@ def test_empty_claims(tmp_path):
 def test_reject_non_verbatim_source():
     class FakeClient:
         def generate(self, prompt, schema):
-            return ExtractionOutput(claims=[
-                ExtractedClaim(text="Returns are free.", source_text="Invented quote", ambiguous=False)
-            ])
+            return ExtractionOutput(
+                claims=[ExtractedClaim(text="Returns are free.", source_text="Invented quote", ambiguous=False)]
+            )
 
     with pytest.raises(ValueError, match="non-verbatim"):
         extract_claims("Returns are free.", client=FakeClient())

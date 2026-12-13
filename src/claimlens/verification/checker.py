@@ -1,5 +1,3 @@
-"""Operational facade: extract claims, select evidence, verify and summarize."""
-
 from time import perf_counter
 from typing import Protocol
 
@@ -17,7 +15,10 @@ class EvidenceScorer(Protocol):
 
 class Checker:
     def __init__(
-        self, settings: CheckerSettings | None = None, *, client: GroqClient | None = None,
+        self,
+        settings: CheckerSettings | None = None,
+        *,
+        client: GroqClient | None = None,
         nli: EvidenceScorer | None = None,
     ):
         self.settings = settings or CheckerSettings()

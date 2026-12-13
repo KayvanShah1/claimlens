@@ -1,7 +1,13 @@
-"""Pure verdict and groundedness policies; no model or database dependencies."""
-
 from claimlens.settings import NLIConfig
-from claimlens.verification.models import Claim, ClaimExtractionResult, ClaimVerdict, Evidence, GroundednessResult, ScoredEvidence, Verdict
+from claimlens.verification.models import (
+    Claim,
+    ClaimExtractionResult,
+    ClaimVerdict,
+    Evidence,
+    GroundednessResult,
+    ScoredEvidence,
+    Verdict,
+)
 
 VERDICTS = ("SUPPORTED", "CONTRADICTED", "UNSUPPORTED", "NEEDS_REVIEW")
 

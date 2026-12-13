@@ -1,6 +1,3 @@
-"""Public ClaimLens API."""
-
-
 def main() -> None:
     from claimlens.cli import main as run
 

@@ -1,5 +1,3 @@
-"""Interchangeable evidence sources for raw text and pre-indexed documents."""
-
 from collections.abc import Callable
 
 from claimlens.settings import ReferenceSettings
@@ -29,8 +27,7 @@ class IndexedReference:
             self.embedding = embedding_model(self.config)
         rows = retrieve(self.config, claim, document_id, self.embedding)
         return [
-            Evidence(chunk_id=row["chunk_id"], text=row["search_text"], source_url=row["source_url"])
-            for row in rows
+            Evidence(chunk_id=row["chunk_id"], text=row["search_text"], source_url=row["source_url"]) for row in rows
         ]
 
     def for_document(self, document_id: str) -> EvidenceSource:

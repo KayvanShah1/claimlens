@@ -1,5 +1,3 @@
-"""Extract assertions from the answer, never from the reference."""
-
 import json
 from typing import Protocol
 
