@@ -40,7 +40,7 @@ class RoutePool:
 
 def is_retryable(error: Exception) -> bool:
     if isinstance(error, APIStatusError):
-        return error.status_code in {408, 409, 429, 500, 502, 503, 504, 404} or (
+        return error.status_code in {401, 404, 408, 409, 429, 500, 502, 503, 504} or (
             error.status_code == 400
             and any(code in str(error) for code in ("model_decommissioned", "json_validate_failed"))
         )
