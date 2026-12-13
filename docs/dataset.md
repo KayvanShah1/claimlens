@@ -81,6 +81,8 @@ Exact duplicates share a canonical Markdown file, while every converted source r
 
 The indexing stage reads only the canonical Markdown referenced in `documents.json`, embeds it and builds the persistent LanceDB table. See [indexing and retrieval](indexing.md) for its implementation and configuration.
 
+See [measured pipeline timings](pipeline-timings.md) for the first crawl and index build and the later run with cached data.
+
 ## Environment notes
 
 The Windows setup script installs only the Chromium headless shell. Install full Chromium with `uv run --package dataset playwright install chromium` when using `HEADLESS=false`. If a Windows terminal encounters Unicode encoding errors, set `$env:PYTHONIOENCODING = "utf-8"` before execution.
