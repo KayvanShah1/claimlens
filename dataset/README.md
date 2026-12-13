@@ -68,4 +68,4 @@ Acquired documents and logs remain local and are git-ignored.
 uv run --all-packages pytest dataset/tests
 ```
 
-See [dataset architecture](../docs/dataset.md), [indexing and retrieval](../docs/indexing.md) and [configuration defaults](../.env.example).
+See [dataset overview and measured results](../docs/DATASET.md), [setup](../docs/SETUP.md) and [configuration defaults](../.env.example).

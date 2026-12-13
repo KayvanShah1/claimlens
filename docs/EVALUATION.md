@@ -1,0 +1,108 @@
+# Evaluation
+
+The checker is evaluated at two levels: verification on manually reviewed claims, and end-to-end checking starting with the original answer. This separates semantic verification failures from extraction failures.
+
+## Datasets and methodology
+
+| Dataset | Answers | Reviewed claims | Reference |
+| --- | ---: | ---: | --- |
+| [Assessment](../evals/datasets/cases.json) | 3 | 5 | Inline synthetic policies |
+| [IKEA](../evals/datasets/ikea_cases.json) | 13 | 23 | Seven indexed policy documents |
+
+The IKEA set contains 11 supported, seven contradicted and five unsupported claims; it has no reviewed needs-review examples. The evaluator checks pinned reference hashes, verifies the reviewed claims, then runs the complete checker independently. These examples informed development and are not a held-out benchmark.
+
+Metrics:
+- Reviewed accuracy and macro F1 compare verifier labels with reviewed labels. Macro F1 includes classes observed in either predictions or labels.
+- Exact extraction F1 compares case-folded, whitespace-normalized claim text, retaining punctuation and duplicate counts.
+- Citation hit rate measures whether selected evidence contains the expected excerpt, only for claims with reviewed evidence.
+- Groundedness MAE measures the difference in supported-claim fractions per answer.
+- Checker latency includes extraction, retrieval and verification, excluding the reviewed-claim pass and optional judge.
+
+## Results
+
+Recorded December 13, 2026, on Windows with CPU local inference. Figures are from completed saved evaluation JSON records.
+
+| Metric | Groq | MiniLM INT8 | DeBERTa FP32 |
+| --- | ---: | ---: | ---: |
+| Assessment reviewed claims correct | 5/5 | 5/5 | 3/5 |
+| IKEA reviewed claims correct | 23/23 | 19/23 | 18/23 |
+| IKEA reviewed accuracy | 100% | 82.61% | 78.26% |
+| IKEA macro F1 | 1.000 | 0.813 | 0.601 |
+| IKEA citation hits | 18/18 | 14/18 | 13/18 |
+| IKEA exact extraction F1 | 0.667 | 0.636 | 0.636 |
+| IKEA groundedness MAE | 0.000 | 0.167 | 0.154 |
+| IKEA mean checker latency | 2,979 ms | 54 ms | 119 ms |
+| IKEA p95 checker latency | 4,633 ms | 100 ms | 205 ms |
+
+Groq and MiniLM passed all three assessment examples; their exact extraction F1 was 1.000. The separate judged Groq IKEA run reproduced 23/23 reviewed verdicts, with extraction G-Eval mean 0.915, mean checker latency 2,815 ms and p95 4,016 ms. G-Eval is a rubric-based diagnostic, not accuracy; it uses the same provider family as the extractor.
+
+## End-to-end extraction
+
+| Mode | Exact matches | Produced claims | Reviewed claims | Expected verdict sequence |
+| --- | ---: | ---: | ---: | ---: |
+| Groq | 15 | 22 | 23 | 12/13 |
+| Sentence + MiniLM | 14 | 21 | 23 | 8/13 |
+| Sentence + DeBERTa | 14 | 21 | 23 | 7/13 |
+
+Two substantive Groq extraction failures remained:
+
+- Independent restrictions on returns at two types of location were merged into one claim.
+- Two refund assertions lost their post-shipment cancellation condition.
+
+Neither changed the groundedness fraction. Exact matching also penalized punctuation-only differences. Consequently, 100% reviewed accuracy and zero groundedness MAE do not establish complete end-to-end correctness.
+
+## Retrieval and evidence
+
+The recorded candidate inspection found expected excerpts at rank one for 17/18 evidence-bearing claims and by rank two for 18/18. No candidate crossed the requested document boundary across the four expanded runs. Unsupported claims have no expected excerpt, so this measurement does not prove absence of evidence.
+
+Local models still missed gift-card and payment assertions despite relevant passages being retrieved. Retrieval success and verifier correctness must therefore be measured independently.
+
+## Experiments and decisions
+
+| Question | Matched comparison | Decision |
+| --- | --- | --- |
+| Full document or hybrid retrieval? | MiniLM: 1/10 vs 3/10 reviewed claims | Retain scoped hybrid retrieval; improve evidence selection |
+| Whole chunks or focused sentences? | MiniLM: 4/14 vs 12/14 | Select focused original sentences for local inference |
+| MiniLM or DeBERTa? | Final IKEA set: 19/23 vs 18/23 | Keep MiniLM as the local default |
+| Groq on retrieved or full text? | 14/14 vs 13/14 attempted; one full-text request exceeded provider limits | Use retrieved passages for indexed references |
+| Smaller top-k? | Two additional probes needed ranks three and five | Retain top ten; no additional reranker yet |
+
+The comparisons use different development subsets; only compare alternatives within a row. The full-text Groq route classified all 13 completed requests correctly. Earlier incomplete provider runs are not part of the final table. Invalid model citations motivated application-owned citation checks.
+
+## Usage and latency
+
+| IKEA run | Checker input / output tokens | Judge input / output tokens |
+| --- | ---: | ---: |
+| Groq without judge | 132,833 / 16,331 | — |
+| Groq with judge | 133,210 / 16,810 | 8,772 / 2,766 |
+| Local MiniLM | — | — |
+| Local DeBERTa | — | — |
+
+Checker token totals include both evaluation passes, unlike checker latency. Initialization and context length affect timing; these are recorded run measurements, not service-level guarantees.
+
+## Reproduction
+
+```bash
+uv sync --all-packages
+uv run --package evals claimlens-eval --offline
+uv run --package evals claimlens-eval --cases evals/datasets/ikea_cases.json --offline
+```
+
+Configure Groq as described in [setup](SETUP.md), then omit `--offline` for hosted verification. To reproduce the optional judged route:
+
+```bash
+uv sync --all-packages --all-extras
+uv run --package evals claimlens-eval --cases evals/datasets/ikea_cases.json --judge
+```
+
+Indexed runs require the matching local snapshot and index. To compare DeBERTa, override `NLI__MODEL_NAME=cross-encoder/nli-deberta-v3-base` and use the compatible FP32 ONNX filename in `.env`. Restore MiniLM defaults afterward.
+
+Saved pytest XML records show 24 tests passed with no errors, failures or skips. These are historical validation results, not a new execution accompanying this documentation.
+
+## Limitations and next experiment
+
+The sample is small, single-domain and development-informed. Exact text and aggregate score metrics miss semantic decomposition errors. Local inference is wording-sensitive; hosted judging can vary across requests. The checker does not verify omitted required facts or whether a policy is current.
+
+Hold reviewed claims and retrieved passages fixed, test extraction repeatedly, and add unseen independently verifiable restrictions and conditional claims before drawing conclusions about prompt changes. Add ambiguous examples and completeness checks separately.
+
+The Wiki contains [Detailed Evaluation Results](https://github.com/KayvanShah1/claimlens/wiki/Detailed-Evaluation-Results), [Experiments and Model Selection](https://github.com/KayvanShah1/claimlens/wiki/Experiments-and-Model-Selection) and [Component Validation and Diagnostics](https://github.com/KayvanShah1/claimlens/wiki/Component-Validation-and-Diagnostics) for per-case evidence and intermediate experiments.
