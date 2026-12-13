@@ -2,27 +2,32 @@
 
 Claim-level groundedness verification for AI-generated answers.
 
-Customer-support assistants often answer from policy documents but may introduce conditions, promises or exceptions that the source never states. ClaimLens aims to distinguish supported claims from unsupported ones using the supplied reference text.
+An AI support assistant can give a convincing answer while changing a return deadline, overlooking an exception or inventing a refund policy. ClaimLens is designed to check individual claims against the reference document and identify the evidence behind each verdict.
 
 Built for the [Grounded or not assessment](docs/brief.md).
 
 ## Approach
 
 ```mermaid
-flowchart LR
-    A[IKEA US customer-service pages] --> B[Reference dataset preparation]
-    B --> C[Reference Markdown]
-    C --> I[Section-aware index]
-    I --> D[Claim-level checker - planned]
-    E[AI-generated answer] --> D
-    D --> F[Per-claim verdicts]
+flowchart TD
+    subgraph Preparation["Reference preparation"]
+        A[Policy documents] --> B[Section-aware chunks]
+        B --> C[(Reference index)]
+    end
+    subgraph Verification["Answer verification · planned"]
+        D[AI-generated answer] --> E[Extract claims]
+        E --> F[Retrieve evidence]
+        F --> G[Verify claims]
+        G --> H[Claim-level verdicts]
+    end
+    C --> F
 ```
 
-Dataset preparation and reference indexing are implemented. Claim extraction and groundedness verification are the next stage.
+The reference pipeline and hybrid retrieval are implemented. Claim extraction, verification and evaluation are in development.
 
-## Reference dataset
+## Quick start
 
-The [IKEA US policy dataset](dataset/README.md) provides realistic reference documents containing returns, delivery, service, warranty and FAQ information. The acquisition pipeline retains source provenance and converts rendered HTML into Markdown without LLM rewriting.
+Prepare the [IKEA US policy dataset](dataset/README.md) and its search index locally:
 
 ```bash
 uv sync --all-packages
@@ -30,30 +35,20 @@ uv run --package dataset playwright install chromium
 uv run --package dataset ikea-pipeline
 ```
 
-Set `FIRECRAWL_API_KEY` in the root `.env`. The single command acquires, converts, deduplicates, chunks, embeds and indexes the references. Existing valid snapshots are reused.
+Set `FIRECRAWL_API_KEY` in the root `.env` for every pipeline mode. Existing valid snapshots are reused. If you already have the converted corpus, run `uv run --package dataset ikea-pipeline --index-only`.
 
-To rebuild only the reference index:
+## Technology
 
-```bash
-uv run --package dataset ikea-pipeline --index-only
-```
+| Layer | Stack |
+| --- | --- |
+| Acquisition | Firecrawl, Playwright, BeautifulSoup, Markdownify |
+| Reference processing | LlamaIndex, FastEmbed, BGE-small |
+| Retrieval | LanceDB, BM25, exact cosine search, reciprocal rank fusion |
 
-See the [dataset quick start](dataset/README.md), [dataset architecture](docs/dataset.md), [indexing and retrieval](docs/indexing.md) and [configuration defaults](.env.example).
+## Documentation
 
-## Project structure
-
-```text
-src/claimlens/    # Shared reference utilities, retrieval and planned checker
-dataset/          # Acquisition, conversion and persistent indexing
-cl_utils/         # Shared settings, logging and operation timing
-scripts/          # Environment setup
-docs/             # Assessment brief and technical documentation
-```
-
-## Tests
+[Dataset](dataset/README.md) · [Architecture and design](docs/wiki/Home.md) · [Pipeline timings](docs/wiki/Pipeline-timings.md) · [Configuration](.env.example)
 
 ```bash
 uv run --all-packages pytest
 ```
-
-Tests cover acquisition, conversion, chunking, scoped retrieval, configuration and pipeline modes. Acquired documents and logs remain local and are git-ignored; permission to acquire content does not imply permission to redistribute it.
