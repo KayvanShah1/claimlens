@@ -1,0 +1,75 @@
+# Setup and usage
+
+## Requirements
+
+Python 3.14+, uv and an internet connection for the initial dependency and model downloads. The standalone checker does not require Firecrawl, Groq or a policy index.
+
+From the repository root:
+
+```bash
+uv sync --all-packages
+uv run --package claimlens claimlens --examples --offline
+uv run --all-packages pytest
+```
+
+The examples cover supported, unsupported and mixed answers. The CLI emits JSON; diagnostics are logged separately. Use `--help` for available arguments.
+
+## Custom references
+
+```bash
+uv run --package claimlens claimlens --reference policy.txt --answer-file answer.txt --question "Can I return this item?" --offline
+```
+
+Alternatively use `--answer` for inline text.
+
+```python
+from claimlens.settings import CheckerSettings
+from claimlens.verification.checker import check_groundedness
+
+result = check_groundedness(
+    "Returns are accepted within 30 days.",
+    "Returns are accepted within 30 days.",
+    settings=CheckerSettings(extraction_mode="sentence"),
+)
+print(result.model_dump_json(indent=2))
+```
+
+## Hosted verification
+
+Copy [.env.example](../.env.example) to `.env` and set the following values:
+
+```dotenv
+GROQ__API_KEYS=["your-key"]
+EXTRACTION_MODE=auto
+```
+
+Run the same CLI without `--offline`. Auto mode uses Groq when credentials are available and can fall back to local inference after exhausted provider requests. Explicit `groq` mode surfaces provider failures. The default primary model is GPT-OSS-120B; configured fallback models and credentials are tried by the router. Never commit keys. Hosted verification transmits the answer and relevant reference text to Groq.
+
+## Indexed references
+
+Set `FIRECRAWL_API_KEY` in the root environment, then run:
+
+```bash
+uv run --package dataset playwright install chromium
+uv run --package dataset ikea-pipeline
+uv run --package claimlens claimlens --document-id IKEA-US-010 --answer "Opened products can be returned within 180 days." --offline
+```
+
+The ID must exist in your manifest. See the [dataset package](../dataset/README.md) for archive and index-only modes. A newly acquired corpus may differ from the evaluated snapshot; indexed evaluation checks pinned document hashes.
+
+## Tests and evaluation
+
+```bash
+uv run --all-packages pytest
+uv run --package evals claimlens-eval --offline
+uv run --package evals claimlens-eval --cases evals/datasets/ikea_cases.json --offline
+```
+
+The last command requires the corresponding local corpus and index. For real-model regression tests, set `CLAIMLENS_RUN_MODEL_TESTS=1` in your shell before running pytest. Optional judge setup and interpretation are in [evaluation](EVALUATION.md).
+
+## Troubleshooting
+
+- First run: allow dependency and model downloads; subsequent runs reuse local caches.
+- Indexed references: verify the manifest, canonical Markdown and index match; rebuild after changing corpus or embedding settings.
+- Windows: install full Chromium for non-headless crawling; set `$env:PYTHONIOENCODING = "utf-8"` if the terminal has encoding problems.
+- Provider errors: use offline mode or inspect configured credentials and model routes. Offline mode avoids provider calls unless evaluation explicitly requests the judge.
