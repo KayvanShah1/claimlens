@@ -25,6 +25,7 @@ class Claim(ExtractedClaim):
 
 class ClaimExtractionResult(BaseModel):
     question: str | None
+    ai_answer: str | None = None
     claims: list[Claim]
     mode: Literal["groq", "sentence", "reviewed"]
 
@@ -51,6 +52,7 @@ class ClaimVerdict(BaseModel):
 
 class GroundednessResult(BaseModel):
     question: str | None
+    ai_answer: str | None = None
     extraction_mode: Literal["groq", "sentence", "reviewed"]
     claims: list[ClaimVerdict]
     groundedness: float | None

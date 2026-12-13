@@ -50,6 +50,7 @@ def summarize(extraction: ClaimExtractionResult, results: list[ClaimVerdict]) ->
     groundedness = counts["SUPPORTED"] / len(results) if results else None
     return GroundednessResult(
         question=extraction.question,
+        ai_answer=extraction.ai_answer,
         extraction_mode=extraction.mode,
         claims=results,
         counts=counts,

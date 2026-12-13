@@ -37,6 +37,7 @@ def extract_claims(
         raise ValueError("Answer must not be empty")
     return ClaimExtractionResult(
         question=question,
+        ai_answer=answer,
         claims=_contextual_claims(answer, question, client) if client is not None else _sentence_claims(answer),
         mode="groq" if client is not None else "sentence",
     )
