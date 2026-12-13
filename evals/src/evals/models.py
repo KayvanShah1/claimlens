@@ -1,22 +1,7 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel
 
 from claimlens.examples import Example
-from claimlens.verification.models import GroundednessResult, Verdict
-
-
-class JudgeVerdict(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    claim_num: int
-    verdict: Verdict
-    reason: str
-    evidence: str | None
-
-
-class JudgeOutput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    verdicts: list[JudgeVerdict]
+from claimlens.verification.models import GroundednessResult, JudgeVerdict, Verdict
 
 
 class CaseResult(BaseModel):
@@ -28,4 +13,4 @@ class CaseResult(BaseModel):
 
     @property
     def gold_groundedness(self) -> float:
-        return sum(claim.verdict == "SUPPORTED" for claim in self.example.claims) / len(self.example.claims)
+        return sum(claim.verdict == Verdict.SUPPORTED for claim in self.example.claims) / len(self.example.claims)

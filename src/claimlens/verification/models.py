@@ -1,8 +1,14 @@
+from enum import StrEnum
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-Verdict = Literal["SUPPORTED", "CONTRADICTED", "UNSUPPORTED", "NEEDS_REVIEW"]
+
+class Verdict(StrEnum):
+    SUPPORTED = "SUPPORTED"
+    CONTRADICTED = "CONTRADICTED"
+    UNSUPPORTED = "UNSUPPORTED"
+    NEEDS_REVIEW = "NEEDS_REVIEW"
 
 
 class ExtractedClaim(BaseModel):
@@ -42,11 +48,26 @@ class ScoredEvidence(Evidence):
     neutral: float
 
 
+class JudgeVerdict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    claim_num: int
+    verdict: Verdict
+    reason: str
+    evidence: str | None
+
+
+class JudgeOutput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    verdicts: list[JudgeVerdict]
+
+
 class ClaimVerdict(BaseModel):
     claim: Claim
     verdict: Verdict
     reason: str
-    evidence: list[ScoredEvidence] = Field(default_factory=list)
+    evidence: list[ScoredEvidence | Evidence] = Field(default_factory=list)
     candidate_chunk_ids: list[str] = Field(default_factory=list)
 
 
