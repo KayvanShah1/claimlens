@@ -1,7 +1,7 @@
 [project]
 name = "claimlens"
 version = "0.1.0"
-description = "Add your description here"
+description = "Claim-level groundedness verification for AI-generated customer-support answers."
 readme = "README.md"
 authors = [
     { name = "Kayvan Shah", email = "59110083+KayvanShah1@users.noreply.github.com" },
