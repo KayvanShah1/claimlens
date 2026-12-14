@@ -57,20 +57,58 @@ uv run claimlens --examples
 
 ### Verify a standalone answer
 
-Run the bundled [policy](examples/policy.txt) and [answer](examples/answer.txt) without an index.
+The [sample policy](examples/policy.txt) adapts two processed IKEA US snapshots from December 2026, [Return policy](https://www.ikea.com/us/en/customer-service/returns-claims/) (`IKEA-US-009.md`) and [Shipping and delivery terms](https://www.ikea.com/us/en/customer-service/terms-conditions/delivery-terms-and-conditions-pub7aa7b291/) (`IKEA-US-135.md`, section 4). Both modes read the bundled files directly. You can run them without the IKEA dataset or a LanceDB index.
+
+**Customer question**
+
+> I bought an unopened cabinet and a custom countertop for my kitchen. Can I return both, who pays for shipping, and when will I get my refund?
+
+**[AI answer](examples/answer.txt)**
+
+> You can return your new, unopened cabinet within 365 days with proof of purchase for a full refund. Custom countertops can also be returned. You pay for return shipping unless the product was missing pieces or damaged before delivery. Refunds are processed within 48 hours.
+
+#### Offline with MiniLM
 
 ```bash
-uv run claimlens --reference examples/policy.txt --answer-file examples/answer.txt --offline
+uv run claimlens --offline --reference examples/policy.txt --answer-file examples/answer.txt --question "I bought an unopened cabinet and a custom countertop for my kitchen. Can I return both, who pays for shipping, and when will I get my refund?"
 ```
 
-| Claim | Expected | Observed with MiniLM |
-| --- | --- | --- |
-| Unopened products can be returned within 30 days with a valid receipt. | Supported | Needs review |
-| Customized products can also be returned. | Contradicted | Contradicted |
-| Damaged products qualify for free return shipping. | Supported | Supported |
-| Refunds are processed within 48 hours. | Unsupported | Unsupported |
+#### Online with Groq
 
-MiniLM matched **3 of 4 verdicts**. It treated a restriction on customized products as conflicting with the unopened-product rule. Only one claim received `SUPPORTED`, so the predicted groundedness was **25%** against an expected **50%**.
+[Configure Groq](#hosted-verification-optional) first. This command sends the question, answer and reference text to Groq. Set `EXTRACTION_MODE=groq` in `.env` to require hosted inference. The default `auto` mode allows local fallback.
+
+```bash
+uv run claimlens --reference examples/policy.txt --answer-file examples/answer.txt --question "I bought an unopened cabinet and a custom countertop for my kitchen. Can I return both, who pays for shipping, and when will I get my refund?"
+```
+
+#### Expected and observed verdicts
+
+| Claim | Expected | Offline · MiniLM | Online · Groq |
+| --- | --- | --- | --- |
+| New, unopened cabinet eligible for a full refund within 365 days with proof of purchase | Supported | Unsupported | Supported |
+| Custom countertops can also be returned | Contradicted | Contradicted | Contradicted |
+| Buyer pays return shipping unless pieces were missing or damage occurred before delivery | Supported | Supported | Supported |
+| Refunds are processed within 48 hours | Unsupported | Unsupported | Unsupported |
+
+MiniLM matched **3/4** verdicts and reported **25% groundedness**. Groq matched **4/4** and reported **50% groundedness** in this run. The policy explicitly excludes custom countertops and gives no refund processing deadline. Hosted results can vary.
+
+### Test your own reference and answer
+
+Save the reference as a UTF-8 text or Markdown file and the answer as a separate UTF-8 text file. Replace the quoted paths below with your own. Paths can be absolute or relative to the directory where you run the command.
+
+```bash
+# Offline
+uv run claimlens --reference "my-policy.md" --answer-file "my-answer.txt" --offline
+
+# Online with Groq configured
+uv run claimlens --reference "my-policy.md" --answer-file "my-answer.txt"
+```
+
+For a short answer, use `--answer` instead of `--answer-file`. The optional `--question` supplies context. Add `--json` for machine-readable output.
+
+```bash
+uv run claimlens --reference "my-policy.md" --answer "You can return the item within 30 days." --question "How long do I have to return it?" --offline --json
+```
 
 ### Verify an indexed answer
 
@@ -79,8 +117,6 @@ With the [IKEA US index](docs/SETUP.md#indexed-references) available, supply the
 ```bash
 uv run claimlens --document-id IKEA-US-010 --answer "Opened products can be returned within 180 days." --offline
 ```
-
-Add `--json` for machine-readable output. Omitting `--offline` allows hosted checking when configured and sends the answer, question and relevant policy text to Groq.
 
 ### Run tests
 
@@ -130,7 +166,9 @@ MiniLM verified **27 of 32 reviewed claims (84.38%)** on the fixed development e
 | --- | ---: | ---: |
 | Original assessment | 3 | 5/5 |
 | Indexed IKEA policies | 13 | 19/23 |
-| Standalone policy | 1 | 3/4 |
+| [Original standalone regression](docs/EVALUATION.md#standalone-false-conflict) | 1 | 3/4 |
+
+The IKEA-inspired standalone demo above is separate from these 32 reviewed claims.
 
 Reviewed verification starts from manually identified claims. Starting from the original answers, the offline checker matched the full verdict sequence in **11/17** cases. Groundedness measures the fraction of claims marked supported. Its mean absolute error was **0.0637** on reviewed claims and **0.1422** after extraction.
 
@@ -176,7 +214,7 @@ claimlens/
 ├── dataset/          # Policy acquisition, conversion and indexing
 ├── evals/            # Reviewed cases, metrics and optional judge
 ├── cl_utils/         # Shared configuration and logging
-├── examples/         # Standalone policy and answer
+├── examples/         # Standalone IKEA US policy adaptation and answer
 ├── tests/            # Checker regression tests
 ├── scripts/          # Environment setup
 └── docs/             # Reproducibility and design documentation

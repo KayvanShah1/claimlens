@@ -16,11 +16,11 @@ The examples cover supported, unsupported and mixed answers. The CLI displays Ri
 
 ## Custom references
 
-```bash
-uv run --package claimlens claimlens --reference examples/policy.txt --answer-file examples/answer.txt --question "What is your return and refund policy?" --offline
-```
+See the [standalone walkthrough](../README.md#verify-a-standalone-answer) for the IKEA US example, both inference modes and observed verdicts. The bundled text files work without an index.
 
-The standalone regression has four claims. On the submission baseline, MiniLM returns `NEEDS_REVIEW`, `CONTRADICTED`, `SUPPORTED`, `UNSUPPORTED`. The first verdict is a [known false conflict](EVALUATION.md#standalone-false-conflict). Use `--answer` for inline text.
+For your own inputs, pass the path to a UTF-8 document with `--reference` and either a file with `--answer-file` or inline text with `--answer`. The [custom input examples](../README.md#test-your-own-reference-and-answer) show both forms. Only send material to Groq that you have permission to share.
+
+You can also call the checker from Python.
 
 ```python
 from claimlens.settings import CheckerSettings
@@ -78,7 +78,7 @@ $env:CLAIMLENS_RUN_MODEL_TESTS = "1"
 uv run --all-packages pytest -v
 ```
 
-With the evaluated index present, expect one documented `xfail` for the standalone scope error. Without the optional extras, the DeepEval check skips. See [Evaluation](EVALUATION.md) for the results and hosted commands.
+With the evaluated index present, expect one documented `xfail` for the [original standalone regression](EVALUATION.md#standalone-false-conflict). Without the optional extras, the DeepEval check skips. See [Evaluation](EVALUATION.md) for the results and hosted commands.
 
 ## Troubleshooting
 

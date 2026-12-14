@@ -8,7 +8,7 @@
 | --- | ---: | ---: | --- |
 | [Assessment](../evals/datasets/cases.json) | 3 | 5 | Inline synthetic policies |
 | [IKEA](../evals/datasets/ikea_cases.json) | 13 | 23 | Seven indexed policy documents |
-| [Standalone regression](../tests/test_nli_integration.py) | 1 | 4 | [Policy](../examples/policy.txt) and [answer](../examples/answer.txt) |
+| [Standalone regression](../tests/test_nli_integration.py) | 1 | 4 | [Policy](../tests/fixtures/standalone/policy.txt) and [answer](../tests/fixtures/standalone/answer.txt) |
 
 The IKEA set contains 11 supported, seven contradicted and five unsupported claims; it has no reviewed needs-review examples. The evaluator checks pinned reference hashes, verifies the reviewed claims, then runs the complete checker independently. These examples informed development and are not a held-out benchmark.
 
@@ -31,6 +31,15 @@ The IKEA set contains 11 supported, seven contradicted and five unsupported clai
 The reviewed pass had **zero false supports**, one false contradiction, three missed decisions reported as unsupported and one false conflict reported as needs review. Macro F1 was 0.639 across four observed labels, including the predicted review label with no gold examples. In the recorded fixed-candidate comparison, all 24 reviewed excerpts were available, 22 survived sentence selection and 20 appeared in the citations.
 
 ### Standalone false conflict
+
+The original synthetic policy stays in `tests/fixtures/standalone/` so the 32-claim comparison remains reproducible. The [IKEA US walkthrough](../README.md#verify-a-standalone-answer) uses separate files in `examples/` and contributes no claims to these results.
+
+| Claim | Expected | Observed with MiniLM |
+| --- | --- | --- |
+| Unopened products can be returned within 30 days with a valid receipt. | Supported | Needs review |
+| Customized products can also be returned. | Contradicted | Contradicted |
+| Damaged products qualify for free return shipping. | Supported | Supported |
+| Refunds are processed within 48 hours. | Unsupported | Unsupported |
 
 The first claim repeats the policy's 30-day return rule for unopened products with a valid receipt. Shared words such as “products” and “returned” bring the customized-product exclusion into second place. The claim never specifies a customized item. The exclusion applies to a narrower group and can coexist with the general rule.
 
@@ -96,7 +105,7 @@ The recorded candidate inspection found expected excerpts at rank one for 17/18 
 
 Local models still missed gift-card and payment assertions despite relevant passages being retrieved. Retrieval success and verifier correctness must therefore be measured independently.
 
-A later manual check of the bundled standalone policy returned 4/4 correct verdicts with Groq and 1/4 with MiniLM (50% and 0% predicted groundedness respectively). The local path had bypassed sentence selection for the single raw-reference candidate. The [standalone regression](#standalone-false-conflict) above records the result after applying sentence selection to raw text.
+A later manual check of the original standalone policy returned 4/4 correct verdicts with Groq and 1/4 with MiniLM (50% and 0% predicted groundedness respectively). The local path had bypassed sentence selection for the single raw-reference candidate. The [standalone regression](#standalone-false-conflict) above records the result after applying sentence selection to raw text.
 
 ### Historical experiments and decisions
 
@@ -127,7 +136,7 @@ Checker token totals include both evaluation passes, unlike checker latency. Ini
 uv sync --all-packages
 uv run --package evals claimlens-eval --offline
 uv run --package evals claimlens-eval --cases evals/datasets/ikea_cases.json --offline
-uv run claimlens --reference examples/policy.txt --answer-file examples/answer.txt --offline --json
+uv run claimlens --reference tests/fixtures/standalone/policy.txt --answer-file tests/fixtures/standalone/answer.txt --offline --json
 ```
 
 The two evaluator commands print separate JSON reports. Compare the standalone CLI output to the four reviewed labels in the regression test. For the 32-claim total, sum the correct verdicts across all three inputs. For reviewed MAE, use `reviewed_claim_results.groundedness` for each evaluator case and the four standalone claims. The evaluator's `end_to_end_groundedness_mae` includes extraction.

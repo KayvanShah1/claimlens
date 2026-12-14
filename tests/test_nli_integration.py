@@ -49,8 +49,9 @@ def test_indexed_evaluation_uses_document_evidence(checker):
 
 
 def test_real_model_standalone_policy(checker):
-    reference = (PROJECT_ROOT / "examples" / "policy.txt").read_text(encoding="utf-8")
-    answer = (PROJECT_ROOT / "examples" / "answer.txt").read_text(encoding="utf-8")
+    fixture = PROJECT_ROOT / "tests" / "fixtures" / "standalone"
+    reference = (fixture / "policy.txt").read_text(encoding="utf-8")
+    answer = (fixture / "answer.txt").read_text(encoding="utf-8")
     result = checker.check(reference, answer)
     expected = [
         Verdict.SUPPORTED,
