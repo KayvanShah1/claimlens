@@ -55,26 +55,32 @@ EXTRACTION_MODE=auto
 uv run claimlens --examples
 ```
 
-### Verify a custom answer
+### Verify a standalone answer
 
-Use the supplied synthetic [policy](examples/policy.txt) and [answer](examples/answer.txt).
+Run the bundled [policy](examples/policy.txt) and [answer](examples/answer.txt) without an index.
 
 ```bash
 uv run claimlens --reference examples/policy.txt --answer-file examples/answer.txt --offline
 ```
 
-Omit `--offline` for hosted verification when Groq is configured. Add `--json` for machine-readable output.
-
-**Expected result** (shown in a color-coded Rich table in the terminal):
-
-| Claim | Verdict | Relevant evidence |
+| Claim | Expected | Observed with MiniLM |
 | --- | --- | --- |
-| Unopened products can be returned within 30 days with a valid receipt. | Supported | Unopened products can be returned within 30 days with a valid receipt. |
-| Customized products can also be returned. | Contradicted | Customized products cannot be returned. |
-| Damaged products qualify for free return shipping. | Supported | Damaged products qualify for free return shipping. |
-| Refunds are processed within 48 hours. | Unsupported | No supporting or contradicting statement found. |
+| Unopened products can be returned within 30 days with a valid receipt. | Supported | Needs review |
+| Customized products can also be returned. | Contradicted | Contradicted |
+| Damaged products qualify for free return shipping. | Supported | Supported |
+| Refunds are processed within 48 hours. | Unsupported | Unsupported |
 
-Expected groundedness: **2/4 (50%)**. Groundedness is the proportion of extracted claims supported by the reference, not the accuracy of the checker. Actual verdicts may vary by model.
+MiniLM matched **3 of 4 verdicts**. It treated a restriction on customized products as conflicting with the unopened-product rule. Only one claim received `SUPPORTED`, so the predicted groundedness was **25%** against an expected **50%**.
+
+### Verify an indexed answer
+
+With the [IKEA US index](docs/SETUP.md#indexed-references) available, supply the ID of the reference document.
+
+```bash
+uv run claimlens --document-id IKEA-US-010 --answer "Opened products can be returned within 180 days." --offline
+```
+
+Add `--json` for machine-readable output. Omitting `--offline` allows hosted checking when configured and sends the answer, question and relevant policy text to Groq.
 
 ### Run tests
 
@@ -96,14 +102,15 @@ flowchart TB
     A["AI-generated answer"] --> C["Context-aware claim extraction"]
     B["Optional customer question"] --> C
 
-    C --> D["Evidence selection"]
-    C --> H["Document-scoped hybrid retrieval"]
-
-    R["Optional Raw reference document"] --> D
-    I[("Indexed policy knowledge")] --> H
-    H --> D
-
-    D --> E["Groundedness verification"]
+    R{"Required reference · choose one"}
+    R -->|Raw text| D["Direct reference"]
+    R -->|Document ID| H["Document-scoped hybrid retrieval"]
+    I[("LanceDB")] --> H
+    C --> H
+    C --> S["Evidence for each claim"]
+    D --> S
+    H --> S
+    S --> E["Groundedness verification"]
     E --> F["Validated verdicts and source evidence"]
     F --> G["Groundedness report"]
 
@@ -117,32 +124,19 @@ Raw reference text is checked directly. Indexed references use semantic and lexi
 
 ## Evaluation
 
-Recorded runs on 13 IKEA answers with 23 reviewed claims, alongside three standalone assessment cases:
+MiniLM verified **27 of 32 reviewed claims (84.38%)** on the fixed development examples. All three assessment answers passed. No incorrect claim received a supported verdict on this set.
 
-| Metric | Groq | MiniLM INT8 | DeBERTa FP32 |
-| --- | ---: | ---: | ---: |
-| Assessment claims correct | **5/5** | **5/5** | 3/5 |
-| IKEA reviewed claims correct | **23/23** | 19/23 | 18/23 |
-| IKEA verification accuracy | **100%** | 82.61% | 78.26% |
-| IKEA macro F1 | **1.000** | 0.813 | 0.601 |
-| IKEA exact extraction F1 | **0.667** | 0.636 | 0.636 |
-| IKEA citation hit rate | **18/18** | 14/18 | 13/18 |
-| IKEA groundedness MAE | **0.000** | 0.167 | 0.154 |
-| IKEA mean checker latency | 2,979 ms | **54 ms** | 119 ms |
-| IKEA p95 checker latency | 4,633 ms | **100 ms** | 205 ms |
+| Offline evaluation | Answers | Correct reviewed verdicts |
+| --- | ---: | ---: |
+| Original assessment | 3 | 5/5 |
+| Indexed IKEA policies | 13 | 19/23 |
+| Standalone policy | 1 | 3/4 |
 
-Groq achieved the highest verification accuracy, while `MiniLM INT8`
-provided the best balance of accuracy and CPU inference latency among
-the evaluated local models. `DeBERTa FP32` did not consistently improve
-verification quality despite its higher inference cost.
+Reviewed verification starts from manually identified claims. Starting from the original answers, the offline checker matched the full verdict sequence in **11/17** cases. Groundedness measures the fraction of claims marked supported. Its mean absolute error was **0.0637** on reviewed claims and **0.1422** after extraction.
 
-> The **23/23 result measures verification of reviewed claims, not
-end-to-end correctness**. The extractor merged two independent
-restrictions and lost a condition in another answer. Both errors
-were hidden by the aggregate groundedness score.
+Groq matched 5/5 assessment and 23/23 IKEA reviewed verdicts in the hosted rerun. Even with correct labels, two extracted refund claims lost the condition that the order had already shipped.
 
-See [Evaluation](docs/EVALUATION.md) for methodology, ablation studies,
-failure analysis and reproduction commands.
+See [Evaluation](docs/EVALUATION.md) for the five missed verdicts, end-to-end results, historical comparisons and reproduction commands.
 
 ## Stack
 

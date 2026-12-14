@@ -20,7 +20,7 @@ The examples cover supported, unsupported and mixed answers. The CLI displays Ri
 uv run --package claimlens claimlens --reference examples/policy.txt --answer-file examples/answer.txt --question "What is your return and refund policy?" --offline
 ```
 
-Alternatively use `--answer` for inline text.
+The standalone regression has four claims. On the submission baseline, MiniLM returns `NEEDS_REVIEW`, `CONTRADICTED`, `SUPPORTED`, `UNSUPPORTED`. The first verdict is a [known false conflict](EVALUATION.md#standalone-false-conflict). Use `--answer` for inline text.
 
 ```python
 from claimlens.settings import CheckerSettings
@@ -47,11 +47,16 @@ Run the same CLI without `--offline`. Auto mode uses Groq when credentials are a
 
 ## Indexed references
 
-Set `FIRECRAWL_API_KEY` in the root environment, then run:
+If the manifest and LanceDB index are already present, skip acquisition. A fresh build requires `FIRECRAWL_API_KEY` in the root environment and the following commands.
 
 ```bash
 uv run --package dataset playwright install chromium
 uv run --package dataset ikea-pipeline
+```
+
+To query the existing index, supply a document ID instead of a reference file.
+
+```bash
 uv run --package claimlens claimlens --document-id IKEA-US-010 --answer "Opened products can be returned within 180 days." --offline
 ```
 
@@ -65,7 +70,15 @@ uv run --package evals claimlens-eval --offline
 uv run --package evals claimlens-eval --cases evals/datasets/ikea_cases.json --offline
 ```
 
-The last command requires the corresponding local corpus and index. For real-model regression tests, set `CLAIMLENS_RUN_MODEL_TESTS=1` in your shell before running pytest. Optional judge setup and interpretation are in [evaluation](EVALUATION.md).
+The IKEA evaluation requires the matching local corpus and index. The full PowerShell validation also installs the optional DeepEval dependency and enables real ONNX inference.
+
+```powershell
+uv sync --all-packages --all-extras
+$env:CLAIMLENS_RUN_MODEL_TESTS = "1"
+uv run --all-packages pytest -v
+```
+
+With the evaluated index present, expect one documented `xfail` for the standalone scope error. Without the optional extras, the DeepEval check skips. See [Evaluation](EVALUATION.md) for the results and hosted commands.
 
 ## Troubleshooting
 

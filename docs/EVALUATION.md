@@ -1,6 +1,6 @@
 # Evaluation
 
-The checker is evaluated at two levels: verification on manually reviewed claims, and end-to-end checking starting with the original answer. This separates semantic verification failures from extraction failures.
+**MiniLM matched 27 of 32 reviewed verdicts (84.38%)** on December 14, 2026. All three original assessment answers passed. The local checker reproduced the fixed top-two baseline from `4fedb67` with sentence selection for both raw and indexed references.
 
 ## Datasets and methodology
 
@@ -8,19 +8,58 @@ The checker is evaluated at two levels: verification on manually reviewed claims
 | --- | ---: | ---: | --- |
 | [Assessment](../evals/datasets/cases.json) | 3 | 5 | Inline synthetic policies |
 | [IKEA](../evals/datasets/ikea_cases.json) | 13 | 23 | Seven indexed policy documents |
+| [Standalone regression](../tests/test_nli_integration.py) | 1 | 4 | [Policy](../examples/policy.txt) and [answer](../examples/answer.txt) |
 
 The IKEA set contains 11 supported, seven contradicted and five unsupported claims; it has no reviewed needs-review examples. The evaluator checks pinned reference hashes, verifies the reviewed claims, then runs the complete checker independently. These examples informed development and are not a held-out benchmark.
 
-Metrics:
 - Reviewed accuracy and macro F1 compare verifier labels with reviewed labels. Macro F1 includes classes observed in either predictions or labels.
 - Exact extraction F1 compares case-folded, whitespace-normalized claim text, retaining punctuation and duplicate counts.
 - Citation hit rate measures whether selected evidence contains the expected excerpt, only for claims with reviewed evidence.
-- Groundedness MAE measures the difference in supported-claim fractions per answer.
+- Groundedness is the fraction of claims marked supported. Mean absolute error (MAE) averages the absolute difference from the reviewed fraction, giving each answer equal weight. The reviewed pass uses fixed claims. The end-to-end pass uses the claims extracted from the answer.
+- A correct end-to-end verdict sequence requires the expected number of labels in the expected order. It can still miss a change in meaning.
 - Checker latency includes extraction, retrieval and verification, excluding the reviewed-claim pass and optional judge.
 
-## Results
+## Submission results
 
-Recorded December 13, 2026, on Windows with CPU local inference. Figures are from completed saved evaluation JSON records, before sentence selection was extended to single-candidate references. They have not been remeasured after that change.
+| MiniLM INT8 | Correct reviewed claims | Correct end-to-end verdict sequences | Reviewed groundedness MAE | End-to-end groundedness MAE |
+| --- | ---: | ---: | ---: | ---: |
+| Assessment | 5/5 | 3/3 | 0.0000 | 0.0000 |
+| IKEA | 19/23 | 8/13 | 0.0641 | 0.1667 |
+| Standalone | 3/4 | 0/1 | 0.2500 | 0.2500 |
+| **Total** | **27/32** | **11/17** | **0.0637** | **0.1422** |
+
+The reviewed pass had **zero false supports**, one false contradiction, three missed decisions reported as unsupported and one false conflict reported as needs review. Macro F1 was 0.639 across four observed labels, including the predicted review label with no gold examples. In the recorded fixed-candidate comparison, all 24 reviewed excerpts were available, 22 survived sentence selection and 20 appeared in the citations.
+
+### Standalone false conflict
+
+The first claim repeats the policy's 30-day return rule for unopened products with a valid receipt. Shared words such as “products” and “returned” bring the customized-product exclusion into second place. The claim never specifies a customized item. The exclusion applies to a narrower group and can coexist with the general rule.
+
+MiniLM assigned **0.9912 entailment** to the matching sentence and **0.9316 contradiction** to the exclusion. Both exceed 0.75, so the aggregator returned `NEEDS_REVIEW`. Keeping a second sentence lets genuine conflicts surface even when the first is an exact match. The checker does not discard contrary evidence to make this example pass.
+
+The expected first label remains `SUPPORTED`. The other three verdicts were correct, giving 3/4 accuracy but only 1/4 predicted groundedness against 2/4 expected. The regression test marks only this specific result and evidence pair as an expected failure.
+
+### Four missed IKEA claims
+
+The reviewed passage ranked first for each of these claims. Chunk retrieval alone did not resolve sentence selection or interpretation.
+
+| Case and claim | Expected | Observed | What went wrong |
+| --- | --- | --- | --- |
+| `digital_gift_cards` · digital cards never expire | Supported | Unsupported | MiniLM scored the correct sentence about several card types as neutral without the policy's subject context. |
+| `digital_gift_cards` · more money can be added | Contradicted | Unsupported | The selector preferred sentences naming IKEA gift cards over the prohibition on reloading “The Cards” with “additional value”. |
+| `afterpay_schedule` · first payment when the order is placed | Supported | Contradicted | The sentence covers both the first and later payments. MiniLM assigned 0.934 contradiction despite the matching first-payment clause. |
+| `afterpay_schedule` · three subsequent payments weekly | Contradicted | Unsupported | The same sentence says every two weeks. MiniLM did not identify the incompatible schedules with sufficient confidence. |
+
+Starting from the original IKEA answers, sentence splitting also merged two location restrictions, left the custom countertop unnamed and lost cancellation context. It combined the two Afterpay schedule claims into one sentence.
+
+### Hosted comparison
+
+The unchanged Groq prompts produced 5/5 reviewed assessment verdicts and 23/23 reviewed IKEA verdicts. Ordered end-to-end verdicts matched 3/3 and 13/13 answers respectively, with zero groundedness MAE on both sets. The two sets cover 16 answers. The standalone row above comes from the separate local regression.
+
+Exact IKEA extraction F1 was 0.739 for Groq and 0.636 for sentence extraction. The hosted extractor omitted the post-shipment condition from the product-price and timing claims. Their labels still matched. Model and key rotation occurred during the hosted run, and subsequent responses can vary.
+
+## Historical results
+
+The following December 13, 2026 records predate the extension of sentence selection to single-candidate references. They are retained separately from the submission run.
 
 | Metric | Groq | MiniLM INT8 | DeBERTa FP32 |
 | --- | ---: | ---: | ---: |
@@ -36,7 +75,7 @@ Recorded December 13, 2026, on Windows with CPU local inference. Figures are fro
 
 Groq and MiniLM passed all three assessment examples; their exact extraction F1 was 1.000. The separate judged Groq IKEA run reproduced 23/23 reviewed verdicts, with extraction G-Eval mean 0.915, mean checker latency 2,815 ms and p95 4,016 ms. G-Eval is a rubric-based diagnostic, not accuracy; it uses the same provider family as the extractor.
 
-## End-to-end extraction
+### Historical end-to-end extraction
 
 | Mode | Exact matches | Produced claims | Reviewed claims | Expected verdict sequence |
 | --- | ---: | ---: | ---: | ---: |
@@ -51,15 +90,15 @@ Two substantive Groq extraction failures remained:
 
 Neither changed the groundedness fraction. Exact matching also penalized punctuation-only differences. Consequently, 100% reviewed accuracy and zero groundedness MAE do not establish complete end-to-end correctness.
 
-## Retrieval and evidence
+### Historical retrieval and evidence
 
 The recorded candidate inspection found expected excerpts at rank one for 17/18 evidence-bearing claims and by rank two for 18/18. No candidate crossed the requested document boundary across the four expanded runs. Unsupported claims have no expected excerpt, so this measurement does not prove absence of evidence.
 
 Local models still missed gift-card and payment assertions despite relevant passages being retrieved. Retrieval success and verifier correctness must therefore be measured independently.
 
-A later manual check of the bundled standalone policy returned 4/4 correct verdicts with Groq and 1/4 with MiniLM (50% and 0% predicted groundedness respectively). The local path had bypassed sentence selection for the single raw-reference candidate. Sentence selection now applies regardless of candidate count; an opt-in real-model regression test checks this example. Post-change inference and benchmark results are not yet recorded.
+A later manual check of the bundled standalone policy returned 4/4 correct verdicts with Groq and 1/4 with MiniLM (50% and 0% predicted groundedness respectively). The local path had bypassed sentence selection for the single raw-reference candidate. The [standalone regression](#standalone-false-conflict) above records the result after applying sentence selection to raw text.
 
-## Experiments and decisions
+### Historical experiments and decisions
 
 | Question | Matched comparison | Decision |
 | --- | --- | --- |
@@ -71,7 +110,7 @@ A later manual check of the bundled standalone policy returned 4/4 correct verdi
 
 The comparisons use different development subsets; only compare alternatives within a row. The full-text Groq route classified all 13 completed requests correctly. Earlier incomplete provider runs are not part of the final table. Invalid model citations motivated application-owned citation checks.
 
-## Usage and latency
+### Historical usage and latency
 
 | IKEA run | Checker input / output tokens | Judge input / output tokens |
 | --- | ---: | ---: |
@@ -88,9 +127,12 @@ Checker token totals include both evaluation passes, unlike checker latency. Ini
 uv sync --all-packages
 uv run --package evals claimlens-eval --offline
 uv run --package evals claimlens-eval --cases evals/datasets/ikea_cases.json --offline
+uv run claimlens --reference examples/policy.txt --answer-file examples/answer.txt --offline --json
 ```
 
-Configure Groq as described in [setup](SETUP.md), then omit `--offline` for hosted verification. To reproduce the optional judged route:
+The two evaluator commands print separate JSON reports. Compare the standalone CLI output to the four reviewed labels in the regression test. For the 32-claim total, sum the correct verdicts across all three inputs. For reviewed MAE, use `reviewed_claim_results.groundedness` for each evaluator case and the four standalone claims. The evaluator's `end_to_end_groundedness_mae` includes extraction.
+
+Configure Groq as described in [setup](SETUP.md) and omit `--offline` from the two evaluator commands to repeat the hosted comparison. The optional judge requires the extra dependencies and a separate run.
 
 ```bash
 uv sync --all-packages --all-extras
@@ -99,12 +141,10 @@ uv run --package evals claimlens-eval --cases evals/datasets/ikea_cases.json --j
 
 Indexed runs require the matching local snapshot and index. To compare DeBERTa, override `NLI__MODEL_NAME=cross-encoder/nli-deberta-v3-base` and use the compatible FP32 ONNX filename in `.env`. Restore MiniLM defaults afterward.
 
-Saved pytest XML records show 24 tests passed with no errors, failures or skips. These are historical validation results, not a new execution accompanying this documentation.
+The [full model-enabled test run](SETUP.md#tests-and-evaluation) with the optional dependencies installed recorded 27 passes, the one expected standalone failure and no skips.
 
-## Limitations and next experiment
+## Limitations
 
 The sample is small, single-domain and development-informed. Exact text and aggregate score metrics miss semantic decomposition errors. Local inference is wording-sensitive; hosted judging can vary across requests. The checker does not verify omitted required facts or whether a policy is current.
-
-Hold reviewed claims and retrieved passages fixed, test extraction repeatedly, and add unseen independently verifiable restrictions and conditional claims before drawing conclusions about prompt changes. Add ambiguous examples and completeness checks separately.
 
 The Wiki contains [Detailed Evaluation Results](https://github.com/KayvanShah1/claimlens/wiki/Detailed-Evaluation-Results), [Experiments and Model Selection](https://github.com/KayvanShah1/claimlens/wiki/Experiments-and-Model-Selection) and [Component Validation and Diagnostics](https://github.com/KayvanShah1/claimlens/wiki/Component-Validation-and-Diagnostics) for per-case evidence and intermediate experiments.
