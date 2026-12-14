@@ -14,7 +14,7 @@ def raw_reference(reference: str) -> EvidenceSource:
 
 
 def focused_sentences(claim: str, candidates: list[Evidence]) -> list[Evidence]:
-    """Keep a second distinct sentence so the local model can still find conflicting evidence."""
+    """Rank by stemmed Jaccard, then compare how many claim terms each sentence matches."""
     from nltk.stem.snowball import EnglishStemmer
     from nltk.tokenize import PunktSentenceTokenizer
 
@@ -36,12 +36,20 @@ def focused_sentences(claim: str, candidates: list[Evidence]) -> list[Evidence]:
                 if text:
                     sentences.setdefault(text, candidate)
 
-    def overlap(text):
+    scores = {}
+    matches = {}
+    for text in sentences:
         words = terms(text)
-        return len(query & words) / max(1, len(query | words))
+        matches[text] = len(query & words)
+        scores[text] = matches[text] / max(1, len(query | words))
 
-    best = sorted(sentences, key=overlap, reverse=True)[:2]
-    return [sentences[text].model_copy(update={"text": text}) for text in best]
+    best = sorted(scores, key=scores.get, reverse=True)[:2]
+    if not best or not matches[best[0]]:
+        return []
+
+    # Longer paraphrases can contradict the claim despite a low Jaccard score.
+    min_matches = matches[best[0]] / 3
+    return [sentences[text].model_copy(update={"text": text}) for text in best if matches[text] >= min_matches]
 
 
 class IndexedReference:

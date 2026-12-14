@@ -3,6 +3,7 @@ import pytest
 from claimlens.settings import CheckerSettings, NLIConfig
 from claimlens.verification.checker import Checker
 from claimlens.verification.claims import extract_claims
+from claimlens.verification.evidence import focused_sentences
 from claimlens.verification.models import Claim, ExtractedClaim, ExtractionOutput, ScoredEvidence, Verdict
 from claimlens.verification.verdicts import aggregate
 
@@ -11,6 +12,8 @@ def test_conflicting_evidence():
     claim = Claim(claim_num=1, text="Returns are free.", source_text="Returns are free.", ambiguous=False)
     support = ScoredEvidence(chunk_id="1", text="Free returns.", entailment=0.95, contradiction=0.01, neutral=0.04)
     conflict = ScoredEvidence(chunk_id="2", text="Returns cost $10.", entailment=0.01, contradiction=0.95, neutral=0.04)
+    exact = support.model_copy(update={"text": claim.text})
+    assert focused_sentences(claim.text, [exact, conflict]) == [exact, conflict]
     assert aggregate(claim, [support, conflict], [support, conflict], NLIConfig()).verdict == Verdict.NEEDS_REVIEW
 
 
@@ -65,8 +68,7 @@ def test_local_raw_reference_selects_sentences(tmp_path):
     result = checker.check(reference, claim)
     ((scored_claim, passages),) = scorer.calls
     assert scored_claim == claim
-    assert len(passages) == 2
-    assert passages[0].text == claim
+    assert [item.text for item in passages] == [claim]
     assert all(item.text in reference and item.text != reference for item in passages)
     assert all(item.chunk_id == "reference" for item in passages)
     assert result.claims[0].verdict == Verdict.SUPPORTED

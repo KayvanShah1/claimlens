@@ -1,8 +1,8 @@
 import os
 
 import pytest
-
 from cl_utils.settings import PROJECT_ROOT
+
 from claimlens.examples import load_examples
 from claimlens.settings import CheckerSettings
 from claimlens.verification.checker import Checker
